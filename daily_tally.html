@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Tally</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Daily labour payment calculator. Enter names, load and unload trips with weight and rate, and see how much each person is owed for a day or a date range, split equally among whoever worked together.">
+<style>
+:root{--paper:#ffffff;--card:#ffffff;--ink:#2e2e2c;--muted:#8a8a86;--line:#e8e8e6;--teal:#f1ece0;--saffron:#c9a26b;--bad:#b0604f;--chip:#f4f4f2;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#1b1914;--card:#24211a;--ink:#ece5d6;--muted:#9d9584;--line:#34301f;--teal:#4a4132;--saffron:#d4b07a;--bad:#d9887f;--chip:#2c281f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1b1914;--card:#24211a;--ink:#ece5d6;--muted:#9d9584;--line:#34301f;--teal:#4a4132;--saffron:#d4b07a;--bad:#d9887f;--chip:#2c281f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 env(safe-area-inset-right,0px) 40px env(safe-area-inset-left,0px)}
+h1{margin:0;font-size:1.25rem;letter-spacing:-.01em;padding:12px 16px 0}
+h2{font-size:1.05rem;margin:0 0 10px}
+.tabs{position:sticky;top:0;z-index:5;background:var(--paper);display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px 8px 8px;border-bottom:1px solid var(--line);padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.tab{border:none;background:transparent;color:var(--muted);padding:6px 2px;border-radius:12px;font:inherit;font-size:.9rem;min-height:48px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--teal);color:var(--ink);font-weight:650}
+main{padding:10px 12px 0}
+.panel[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+label{display:flex;flex-direction:column;gap:5px;font-size:.9rem;color:var(--muted)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--saffron);outline-offset:1px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+button{font:inherit;cursor:pointer;border-radius:12px;min-height:48px;padding:10px 16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button.primary{background:var(--teal);border-color:var(--teal);color:var(--ink);font-weight:600}
+button.ghost{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px;border-color:transparent}
+button.danger{color:var(--bad);background:transparent;border-color:transparent;min-height:36px;padding:6px 10px}
+button.danger.armed{background:var(--bad);color:var(--ink);border-color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border-radius:999px;padding:6px 8px 6px 12px;font-size:.95rem}
+.chip input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--teal)}
+.chip.pick{padding:12px 16px;min-height:48px;cursor:pointer;border:1px solid var(--line);background:var(--card)}
+.chip.pick:has(input:checked){background:var(--teal);color:var(--ink);border-color:var(--teal)}
+.chip.pick input{display:none}
+.chip button{min-height:28px;padding:0 8px;border:none;background:transparent;color:var(--muted);font-size:1.1rem}
+.datebar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.datebar .num{font-size:1.05rem}
+.datechips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.datechips button{flex:0 0 auto;min-width:76px;padding:8px 10px;font-size:.9rem;line-height:1.2}
+.datechips button[aria-pressed="true"]{background:var(--teal);color:var(--ink);border-color:var(--teal);font-weight:600}
+.datechips small{display:block;font-size:.75rem;opacity:.8}
+.datechips .other{flex:0 0 auto;min-width:130px}
+.datechips .other input{padding:8px;min-height:44px}
+.muted{color:var(--muted);font-size:.9rem}
+.err{color:var(--bad);min-height:1.2em;margin:8px 0 0;font-size:.9rem}
+.day{margin:18px 0 8px;font-weight:650;display:flex;justify-content:space-between;align-items:baseline}
+.entry{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+.entry .title{font-weight:600}
+.num{font-variant-numeric:tabular-nums;font-weight:600}
+.shares{font-size:.9rem;color:var(--muted);grid-column:1/2}
+.amt{grid-row:1/3;grid-column:2/3;text-align:right;align-self:center}
+.empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.hero .big{font-size:1.7rem;font-weight:700;color:var(--saffron);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.85rem}
+th,td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+tfoot td{font-weight:700;border-bottom:none}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<h1>Daily Tally</h1>
+<nav class="tabs" role="tablist">
+  <button class="tab" role="tab" data-tab="unload" aria-selected="true">Unloading</button>
+  <button class="tab" role="tab" data-tab="load" aria-selected="false">Loading</button>
+  <button class="tab" role="tab" data-tab="summary" aria-selected="false">Payments</button>
+</nav>
+<main>
+
+
+<section id="tab-unload" class="panel" role="tabpanel"></section>
+<section id="tab-load" class="panel" role="tabpanel" hidden></section>
+
+<section id="tab-summary" class="panel" role="tabpanel" hidden>
+  <div class="card hero">
+    <div><div class="muted">Total to pay</div><div class="big" id="sum-grand">Rs 0.00</div></div>
+    <div class="muted" id="sum-range"></div>
+  </div>
+  <div class="card">
+    <h2>Per person</h2>
+    <div class="scroll"><table id="sum-table"></table></div>
+  </div>
+  <div class="card">
+    <h2>Day by day</h2>
+    <div class="scroll"><table id="sum-days"></table></div>
+  </div>
+  <div class="card">
+    <h2>Default rate per 1000 kg</h2>
+    <p class="muted" style="margin-top:-4px">New entries start with these rates. You can still change the rate on any entry.</p>
+    <div class="grid">
+      <label>Loading (Rs)<input type="number" inputmode="decimal" id="def-load" min="0" step="any" placeholder="e.g. 200"></label>
+      <label>Unloading (Rs)<input type="number" inputmode="decimal" id="def-unload" min="0" step="any" placeholder="e.g. 150"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span class="err" id="def-msg" style="flex:1"></span>
+      <button class="primary" id="def-save">Save defaults</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Names</h2>
+    <div class="row">
+      <input id="lab-name" placeholder="Add a name" maxlength="40" style="flex:1;min-width:180px">
+      <button class="primary" id="lab-add">Add</button>
+    </div>
+    <p class="err" id="lab-err"></p>
+    <div class="chips" id="lab-list"></div>
+    <p class="muted">These names appear in the Loading and Unloading tabs. Money is split equally between the people you tick for each trip.</p>
+  </div>
+  <div class="card">
+    <label>Show
+      <select id="sum-mode">
+        <option value="day" selected>One day</option>
+        <option value="all">All dates</option>
+        <option value="range">Custom date range</option>
+      </select>
+    </label>
+    <div id="sum-day-box" style="margin-top:12px">
+      <div class="datechips" id="sum-dates"></div>
+    </div>
+    <div id="sum-range-box" class="grid" style="margin-top:12px" hidden>
+      <label>From<input type="date" id="sum-from"></label>
+      <label>To<input type="date" id="sum-to"></label>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+const KEY = "labourShare.v2";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "Rs " + (Math.round(n*100)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const kgFmt = n => Number(n).toLocaleString("en-IN",{maximumFractionDigits:2}) + " kg";
+const pad = n => String(n).padStart(2,"0");
+const dateStr = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today = () => dateStr(new Date());
+const shiftDate = (s, n) => { const [y,m,d] = s.split("-").map(Number); return dateStr(new Date(y, m-1, d+n)); };
+const weekday = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d).toLocaleDateString("en-IN",{weekday:"short"}); };
+const prettyDate = s => { const [y,m,d] = s.split("-"); return d+"-"+m+"-"+y; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const amountOf = e => (e.kg / 1000) * e.rate;
+const TYPES = { load: "Loading", unload: "Unloading" };
+
+let S = { labours: [], entries: [], lastRate: {} };
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) S = Object.assign(S, saved); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+
+// Selected date per screen ("load", "unload", "sum"). "Today" follows the real clock:
+// if the day rolls over while the screen still shows today, the selection moves to the new today.
+const sel = { load: today(), unload: today(), sum: today() };
+const lastToday = { load: today(), unload: today(), sum: today() };
+function syncToday(k){
+  const now = today();
+  if (sel[k] === lastToday[k]) sel[k] = now;
+  lastToday[k] = now;
+}
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
+  const k = btn.dataset.tab;
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b === btn));
+  document.querySelectorAll(".panel").forEach(p => p.hidden = p.id !== "tab-" + k);
+  if (k === "summary") { syncToday("sum"); renderSummary(); }
+  if (k === "load" || k === "unload") { syncToday(k); renderChips($("#" + k + "-dates"), k, () => { updateDateBar(k); $("#" + k + "-dates").hidden = true; }); updateDateBar(k); }
+}));
+
+/* ---------- Date chips: last 7 days + "other date" ---------- */
+function renderChips(box, k, onPick){
+  if (!box) return;
+  const t0 = today();
+  const days = [0,1,2,3,4,5,6].map(i => shiftDate(t0, -i));
+  const extra = !days.includes(sel[k]) ? [sel[k]] : [];
+  box.innerHTML = [...days, ...extra].map(d => {
+    const label = d === t0 ? "Today" : d === shiftDate(t0,-1) ? "Yesterday" : weekday(d);
+    return `<button type="button" aria-pressed="${d === sel[k]}" data-d="${d}"><small>${label}</small>${prettyDate(d).slice(0,5)}</button>`;
+  }).join("") + `<label class="other">Other date<input type="date" value="${sel[k]}"></label>`;
+  box.querySelectorAll("button[data-d]").forEach(b => b.onclick = () => { sel[k] = b.dataset.d; renderChips(box, k, onPick); if (onPick) onPick(); });
+  const other = box.querySelector("input[type=date]");
+  other.addEventListener("change", e => { if (e.target.value) { sel[k] = e.target.value; renderChips(box, k, onPick); if (onPick) onPick(); } });
+}
+
+function updateDateBar(t){
+  const el = $("#" + t + "-datelabel");
+  if (!el) return;
+  const isToday = sel[t] === today();
+  el.textContent = weekday(sel[t]) + " " + prettyDate(sel[t]) + (isToday ? " (today)" : "");
+}
+function defaultRateFor(t){
+  if (S.defaultRate && S.defaultRate[t] != null) return S.defaultRate[t];
+  return S.lastRate[t] ?? "";
+}
+
+/* ---------- Names ---------- */
+function renderNames(){
+  $("#lab-list").innerHTML = S.labours.length
+    ? S.labours.map((n,i) => `<span class="chip">${esc(n)}<button data-i="${i}" aria-label="Remove ${esc(n)}">×</button></span>`).join("")
+    : '<span class="muted">No names added yet.</span>';
+  document.querySelectorAll("#lab-list button").forEach(b => b.onclick = () => {
+    S.labours.splice(+b.dataset.i, 1); save(); renderNames(); renderWorkers("load"); renderWorkers("unload");
+  });
+}
+function addName(){
+  const name = $("#lab-name").value.trim().replace(/\s+/g," ");
+  if (!name) return $("#lab-err").textContent = "Type a name first.";
+  if (S.labours.some(n => n.toLowerCase() === name.toLowerCase())) return $("#lab-err").textContent = name + " is already in the list.";
+  S.labours.push(name); save();
+  $("#lab-name").value = ""; $("#lab-err").textContent = "";
+  renderNames(); renderWorkers("load"); renderWorkers("unload");
+}
+$("#lab-add").onclick = addName;
+$("#lab-name").addEventListener("keydown", e => { if (e.key === "Enter") addName(); });
+
+/* ---------- Loading / Unloading ---------- */
+function buildWorkTab(t){
+  syncToday(t);
+  $("#tab-" + t).innerHTML = `
+    <div class="card">
+      <h2>Add ${TYPES[t].toLowerCase()} entry</h2>
+      <div class="grid">
+        <label>Weight (kg)<input type="number" inputmode="decimal" id="${t}-kg" min="0" step="any" placeholder="e.g. 2000"></label>
+        <label>Rate per 1000 kg (Rs)<input type="number" inputmode="decimal" id="${t}-rate" min="0" step="any" placeholder="e.g. 200"></label>
+      </div>
+      <label style="margin-top:12px">Party name (optional)<input id="${t}-party" maxlength="60" placeholder="e.g. Sri Lakshmi Traders"></label>
+      <h2 style="margin-top:16px">Who did this trip?</h2>
+      <div class="chips" id="${t}-workers"></div>
+      <div class="row">
+        <button class="ghost" id="${t}-all">Select all</button>
+        <span class="spacer"></span>
+        <button class="primary" id="${t}-add">Add entry</button>
+      </div>
+      <p class="err" id="${t}-err"></p>
+      <div class="datebar" style="margin:14px 0 0">
+        <div><div class="muted">Date</div><div class="num" id="${t}-datelabel"></div></div>
+        <button class="ghost" id="${t}-chg">Change</button>
+      </div>
+      <div class="datechips" id="${t}-dates" hidden style="margin-top:10px"></div>
+    </div>
+    <div id="${t}-list"></div>`;
+
+  $("#" + t + "-rate").value = defaultRateFor(t);
+  $("#" + t + "-chg").onclick = () => { const b = $("#" + t + "-dates"); b.hidden = !b.hidden; };
+  updateDateBar(t);
+  $("#" + t + "-all").onclick = () => {
+    const boxes = document.querySelectorAll(`#${t}-workers input`);
+    const allOn = [...boxes].every(b => b.checked);
+    boxes.forEach(b => b.checked = !allOn);
+  };
+  $("#" + t + "-add").onclick = () => addEntry(t);
+  renderChips($("#" + t + "-dates"), t, () => { updateDateBar(t); $("#" + t + "-dates").hidden = true; });
+  renderWorkers(t);
+  renderEntries(t);
+}
+
+function renderWorkers(t){
+  const box = $("#" + t + "-workers");
+  if (!box) return;
+  const checked = new Set([...box.querySelectorAll("input:checked")].map(i => i.value));
+  box.innerHTML = S.labours.length
+    ? S.labours.map(n => `<label class="chip pick"><input type="checkbox" value="${esc(n)}" ${checked.has(n) ? "checked" : ""}>${esc(n)}</label>`).join("")
+    : '<span class="muted">Add names in the Names tab first.</span>';
+}
+
+function addEntry(t){
+  const date = sel[t];
+  const kg = parseFloat($("#" + t + "-kg").value);
+  const rateEl = $("#" + t + "-rate");
+  const rate = parseFloat(rateEl.value);
+  const workers = [...document.querySelectorAll(`#${t}-workers input:checked`)].map(i => i.value);
+  const err = $("#" + t + "-err");
+  if (!date) return err.textContent = "Pick a date.";
+  if (!(kg > 0)) return err.textContent = "Enter the weight in kg.";
+  // Rate: a typed rate wins; an empty field falls back to the saved default for this tab.
+  const finalRate = rateEl.value === "" ? (S.defaultRate && S.defaultRate[t] != null ? S.defaultRate[t] : NaN) : rate;
+  if (!(finalRate >= 0)) return err.textContent = "Enter the rate per 1000 kg (or save a default rate in Payments).";
+  if (!workers.length) return err.textContent = "Tick who did this trip.";
+  err.textContent = "";
+
+  const party = $("#" + t + "-party").value.trim();
+  S.entries.push({ id: uid(), date, type: t, party, kg, rate: finalRate, workers });
+  S.lastRate[t] = finalRate;
+  save();
+
+  $("#" + t + "-kg").value = "";
+  $("#" + t + "-party").value = "";
+  document.querySelectorAll(`#${t}-workers input:checked`).forEach(i => i.checked = false);
+  renderEntries(t);
+}
+
+function renderEntries(t){
+  const box = $("#" + t + "-list");
+  const items = S.entries.filter(e => e.type === t).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  if (!items.length) { box.innerHTML = `<div class="empty">No ${TYPES[t].toLowerCase()} entries yet. Add the first one above.</div>`; return; }
+
+  let html = "";
+  items.forEach((e, i) => {
+    if (i === 0 || items[i-1].date !== e.date) {
+      const dayTotal = items.filter(x => x.date === e.date).reduce((s,x) => s + amountOf(x), 0);
+      if (i > 0) html += `</div>`;
+      html += `<div class="day"><span>${prettyDate(e.date)}</span><span class="muted">${money(dayTotal)}</span></div><div class="card" style="padding:4px 14px;margin:0 0 12px">`;
+    }
+    const amt = amountOf(e), each = amt / e.workers.length;
+    html += `<div class="entry">
+      <div class="title">${e.party ? esc(e.party) + " · " : ""}${kgFmt(e.kg)} at Rs ${e.rate} per 1000 kg</div>
+      <div class="amt"><div class="num">${money(amt)}</div></div>
+      <div class="shares">${esc(e.workers.join(", "))} · ${money(each)} each</div>
+      <div style="grid-column:1/3;text-align:right"><button class="danger" data-id="${e.id}">Delete</button></div>
+    </div>`;
+    if (i === items.length - 1) html += `</div>`;
+  });
+  box.innerHTML = html;
+  box.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => {
+    if (!b.classList.contains("armed")) {
+      b.classList.add("armed"); b.textContent = "Tap again to delete";
+      setTimeout(() => { b.classList.remove("armed"); b.textContent = "Delete"; }, 3000);
+      return;
+    }
+    S.entries = S.entries.filter(x => x.id !== b.dataset.id); save(); renderEntries(t);
+  });
+}
+
+/* ---------- Summary ---------- */
+function calc(from, to){
+  const totals = {}; const days = {};
+  const ensure = n => totals[n] || (totals[n] = { load: 0, unload: 0 });
+  S.labours.forEach(ensure);
+  S.entries.forEach(e => {
+    if (from && e.date < from) return;
+    if (to && e.date > to) return;
+    const share = amountOf(e) / e.workers.length;
+    e.workers.forEach(w => {
+      ensure(w)[e.type] += share;
+      days[e.date] = days[e.date] || {};
+      days[e.date][w] = (days[e.date][w] || 0) + share;
+    });
+  });
+  const names = Object.keys(totals);
+  const grand = names.reduce((s,n) => s + totals[n].load + totals[n].unload, 0);
+  return { totals, days, names, grand };
+}
+
+function renderSummary(){
+  const mode = $("#sum-mode").value;
+  $("#sum-day-box").hidden = mode !== "day";
+  $("#sum-range-box").hidden = mode !== "range";
+  if (mode === "day") renderChips($("#sum-dates"), "sum", renderSummary);
+
+  let from = "", to = "", label = "All dates";
+  if (mode === "day") { from = to = sel.sum; label = prettyDate(sel.sum) + " (" + weekday(sel.sum) + ")"; }
+  if (mode === "range") {
+    from = $("#sum-from").value; to = $("#sum-to").value;
+    label = (from ? prettyDate(from) : "start") + " to " + (to ? prettyDate(to) : "today");
+  }
+
+  const { totals, days, names, grand } = calc(from, to);
+  $("#sum-grand").textContent = money(grand);
+  $("#sum-range").textContent = label;
+
+  if (!names.length) {
+    $("#sum-table").innerHTML = `<tr><td class="muted">Add names and entries to see totals.</td></tr>`;
+    $("#sum-days").innerHTML = "";
+    return;
+  }
+  const rows = names.map(n => {
+    const t = totals[n];
+    return `<tr><td>${esc(n)}</td><td>${money(t.load)}</td><td>${money(t.unload)}</td><td><b>${money(t.load + t.unload)}</b></td></tr>`;
+  }).join("");
+  const colL = names.reduce((s,n) => s + totals[n].load, 0), colU = names.reduce((s,n) => s + totals[n].unload, 0);
+  $("#sum-table").innerHTML = `<thead><tr><th>Name</th><th>Loading</th><th>Unloading</th><th>Total</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td>All</td><td>${money(colL)}</td><td>${money(colU)}</td><td>${money(grand)}</td></tr></tfoot>`;
+
+  const dayKeys = Object.keys(days).sort();
+  $("#sum-days").innerHTML = dayKeys.length
+    ? `<thead><tr><th>Date</th>${names.map(n => `<th>${esc(n)}</th>`).join("")}<th>Day total</th></tr></thead>
+       <tbody>${dayKeys.map(d => {
+         const r = days[d]; const dt = names.reduce((s,n) => s + (r[n] || 0), 0);
+         return `<tr><td>${prettyDate(d)}</td>${names.map(n => `<td>${r[n] ? money(r[n]) : "–"}</td>`).join("")}<td><b>${money(dt)}</b></td></tr>`;
+       }).join("")}</tbody>`
+    : `<tr><td class="muted">No entries for this selection.</td></tr>`;
+}
+$("#sum-mode").addEventListener("change", renderSummary);
+$("#def-load").value = S.defaultRate?.load ?? "";
+$("#def-unload").value = S.defaultRate?.unload ?? "";
+$("#def-save").onclick = () => {
+  const l = $("#def-load").value, u = $("#def-unload").value;
+  if (l === "" && u === "") return $("#def-msg").textContent = "Enter at least one rate.";
+  S.defaultRate = S.defaultRate || {};
+  if (l !== "") S.defaultRate.load = parseFloat(l);
+  if (u !== "") S.defaultRate.unload = parseFloat(u);
+  save();
+  ["load","unload"].forEach(t => { if (S.defaultRate[t] != null) { const el = $("#" + t + "-rate"); if (el) el.value = S.defaultRate[t]; } });
+  $("#def-msg").textContent = "Saved.";
+  setTimeout(() => $("#def-msg").textContent = "", 2000);
+};
+$("#sum-from").addEventListener("input", renderSummary);
+$("#sum-to").addEventListener("input", renderSummary);
+
+/* ---------- Init ---------- */
+renderNames();
+buildWorkTab("load");
+buildWorkTab("unload");
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  ["load","unload","sum"].forEach(k => syncToday(k));
+  ["load","unload"].forEach(t => { renderChips($("#" + t + "-dates"), t, () => { updateDateBar(t); $("#" + t + "-dates").hidden = true; }); updateDateBar(t); });
+  if (!$("#tab-summary").hidden) renderSummary();
+});
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Tree</title>
+<style>
+  :root { --bg:#fdf8f2; --card:#ffffff; --text:#2b2118; --muted:#7a6a5a; --accent:#d9731a; --line:#b89771; --male:#3b7bbf; --female:#c4568a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1d1812; --card:#2a2219; --text:#f3e9dc; --muted:#a8977f; --accent:#f09a4a; --line:#8a7258; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); font-size:16px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  h1 { font-size:18px; margin:0; color:var(--accent); }
+  button { font:inherit; font-size:15px; padding:9px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.small { padding:6px 10px; font-size:13px; }
+  .wrap { overflow:auto; height:calc(100vh - 56px); padding:20px; }
+  #stage { position:relative; transform-origin:0 0; display:inline-block; min-width:100%; }
+  svg#lines { position:absolute; left:0; top:0; pointer-events:none; overflow:visible; }
+  .gen { display:flex; justify-content:center; align-items:flex-start; gap:26px; margin-bottom:64px; position:relative; }
+  .gen-label { position:absolute; left:0; top:-22px; font-size:12px; color:var(--accent); font-weight:500; }
+  .person { width:150px; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:9px 10px; text-align:center; position:relative; z-index:1; cursor:pointer; }
+  .person.male { border-top:5px solid var(--male); }
+  .person.female { border-top:5px solid var(--female); }
+  .pname { font-weight:500; font-size:15px; line-height:1.25; }
+  .pmeta { font-size:12px; color:var(--muted); margin-top:4px; line-height:1.4; }
+  .couple { display:flex; align-items:center; position:relative; z-index:2; }
+  .bar { width:12px; height:2px; background:var(--line); }
+  .hub { width:34px; height:34px; border-radius:50%; border:2px solid var(--accent); background:var(--card); color:var(--accent); font-size:18px; line-height:1; padding:0; display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative; z-index:3; }
+  .hub.filled { background:var(--accent); color:#fff; }
+  .hub-note { position:absolute; bottom:100%; margin-bottom:22px; left:50%; transform:translateX(-50%); width:180px; text-align:center; font-size:12px; line-height:1.35; color:var(--muted); }
+  .empty { padding:40px 16px; text-align:center; color:var(--muted); max-width:380px; margin:auto; line-height:1.6; }
+  .empty button { margin-top:14px; }
+  .hint { font-size:13px; color:var(--muted); text-align:center; margin:0 0 16px; }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:flex-start; justify-content:center; padding:20px 14px; overflow:auto; z-index:20; }
+  .overlay.open { display:flex; }
+  .modal { background:var(--card); color:var(--text); border-radius:16px; padding:18px; width:100%; max-width:420px; }
+  .modal h2 { font-size:18px; margin:0 0 4px; color:var(--accent); }
+  .modal .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  label { display:block; font-size:14px; color:var(--text); margin-bottom:12px; }
+  .help { font-size:12px; color:var(--muted); margin-top:3px; }
+  input, select, textarea { width:100%; margin-top:5px; padding:10px 11px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text); font-family:inherit; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:5px; }
+  .seg input { position:absolute; opacity:0; pointer-events:none; }
+  .seg label.opt { margin:0; padding:10px; border:1px solid var(--line); border-radius:10px; text-align:center; cursor:pointer; font-size:15px; color:var(--text); }
+  .seg input:checked + span { font-weight:500; }
+  .seg label.opt:has(input:checked) { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .kids { font-size:14px; margin:6px 0 12px; }
+  .kids div { padding:6px 0; border-bottom:1px dashed var(--line); }
+  .actions { display:flex; gap:8px; justify-content:space-between; margin-top:8px; flex-wrap:wrap; }
+  .actions .right { display:flex; gap:8px; margin-left:auto; }
+  .danger { color:#c0392b; }
+  .err { color:#c0392b; font-size:13px; min-height:18px; margin-bottom:6px; }
+  @media (max-width:480px) { .row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Family Tree</h1>
+  <div style="display:flex;gap:8px">
+    <button class="primary" id="addBtn">+ Add person</button>
+  </div>
+</header>
+
+<div class="wrap" id="wrap">
+  <p class="hint" id="hint"></p>
+  <div id="stage"></div>
+</div>
+
+<!-- Add / edit person -->
+<div class="overlay" id="personOverlay">
+  <div class="modal">
+    <h2 id="pTitle">Add a person</h2>
+    <div class="sub">Fill what you know. You can always come back and add more.</div>
+    <form id="personForm" novalidate>
+      <label>Full name
+        <input id="pName" placeholder="e.g. Ramesh Kumar Sharma">
+      </label>
+      <label>Gender
+        <div class="seg">
+          <label class="opt"><input type="radio" name="pGender" value="Male" hidden>Man</label>
+          <label class="opt"><input type="radio" name="pGender" value="Female" hidden>Woman</label>
+        </div>
+      </label>
+      <div class="row">
+        <label>Born (year)
+          <input id="pBorn" inputmode="numeric" placeholder="e.g. 1952">
+        </label>
+        <label>Passed away (year)
+          <input id="pDied" inputmode="numeric" placeholder="Leave blank if living">
+        </label>
+      </div>
+      <div class="row">
+        <label>Father
+          <select id="pFather"></select>
+        </label>
+        <label>Mother
+          <select id="pMother"></select>
+        </label>
+      </div>
+      <label>Married to
+        <select id="pSpouse"></select>
+      </label>
+      <label>Native place or village
+        <input id="pPlace" placeholder="e.g. Pune or Kolhapur">
+      </label>
+      <label>Notes
+        <textarea id="pNotes" rows="3" placeholder="Anything worth remembering about this person"></textarea>
+      </label>
+      <div class="err" id="pErr"></div>
+      <div class="actions">
+        <button type="button" class="small danger" id="pDelete" hidden>Delete</button>
+        <div class="right">
+          <button type="button" id="pCancel">Cancel</button>
+          <button type="submit" class="primary" id="pSave">Save</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Couple details -->
+<div class="overlay" id="coupleOverlay">
+  <div class="modal">
+    <h2>Couple details</h2>
+    <div class="sub" id="cSub"></div>
+    <label>Date of marriage
+      <input id="cDate" placeholder="e.g. 12 February 1984">
+    </label>
+    <label>Place of marriage
+      <input id="cPlace" placeholder="e.g. Family temple, Pune">
+    </label>
+    <label>Notes
+      <textarea id="cNotes" rows="3" placeholder="Ceremony, family stories, anything to remember"></textarea>
+    </label>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:4px">Children</div>
+    <div class="kids" id="cKids"></div>
+    <div class="actions">
+      <button class="small" id="cAddChild">+ Add child</button>
+      <div class="right">
+        <button id="cCancel">Cancel</button>
+        <button class="primary" id="cSave">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const KEY = 'familyTreeData_v1';
+  let people = [];
+  let scale = 1;
+  let editingId = null;
+  let coupleCtx = null;
+
+  // ---------- storage ----------
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+  }
+  function saveData() {
+    try { localStorage.setItem(KEY, JSON.stringify(people)); }
+    catch (e) { alert('Sorry, this device could not save your changes.'); }
+  }
+
+  // ---------- helpers ----------
+  const $ = id => document.getElementById(id);
+  const byId = id => people.find(p => p.id === id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  function years(p) {
+    if (!p.born && !p.died) return '';
+    if (p.born && !p.died) return `Born ${p.born}`;
+    if (!p.born && p.died) return `Passed away ${p.died}`;
+    return `${p.born} – ${p.died}`;
+  }
+
+  function childrenOf(a, b) {
+    return people.filter(c => (c.father && (c.father === a || c.father === b)) || (c.mother && (c.mother === a || c.mother === b)));
+  }
+
+  // Generation follows parents: child = parent's generation + 1; spouses share a generation
+  // Rules: has a father or mother -> one generation below them;
+  // no parents but married to someone with parents -> same generation as spouse;
+  // otherwise -> generation 1 (the oldest known)
+  function fixGenerations() {
+    for (let pass = 0; pass < 10; pass++) {
+      people.forEach(p => {
+        const parents = [p.father, p.mother].map(byId).filter(Boolean);
+        if (parents.length) {
+          p.gen = Math.max(...parents.map(x => x.gen)) + 1;
+        } else {
+          const s = p.spouse && byId(p.spouse);
+          p.gen = (s && (s.father || s.mother)) ? s.gen : 1;
+        }
+      });
+    }
+  }
+
+  // ---------- drawing ----------
+  function card(p) {
+    const meta = [years(p), p.place].filter(Boolean).map(esc).join('<br>');
+    const cls = p.gender === 'Male' ? 'male' : p.gender === 'Female' ? 'female' : '';
+    return `<div class="person ${cls}" data-id="${p.id}">
+      <div class="pname">${esc(p.name)}</div>
+      ${meta ? `<div class="pmeta">${meta}</div>` : ''}
+    </div>`;
+  }
+
+  function build() {
+    const stage = $('stage');
+    if (!people.length) {
+      $('hint').textContent = '';
+      stage.innerHTML = `<div class="empty">
+        <div>No family members added yet.</div>
+        <div>Start with the oldest person you know, then add their children.</div>
+        <button class="primary" id="emptyAdd">+ Add the first person</button>
+      </div>`;
+      $('emptyAdd').addEventListener('click', () => openPerson());
+      return;
+    }
+    $('hint').textContent = 'Tap a name to edit. Tap the orange dot between a couple for marriage details and children.';
+
+    const gens = [...new Set(people.map(p => p.gen))].sort((a, b) => a - b);
+    let html = '<svg id="lines"></svg>';
+    const placed = new Set();
+    const rowPos = {};
+    // where a person's parents sit in the row above; used to keep children under their parents
+    const parentKey = p => {
+      const ps = [p.father, p.mother].map(id => id && rowPos[id]).filter(v => v !== undefined);
+      return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 1e9;
+    };
+
+    gens.forEach(g => {
+      const order = [];
+      people.filter(p => p.gen === g)
+        .sort((a, b) => (parentKey(a) - parentKey(b)) || (a.born || '9999').localeCompare(b.born || '9999') || a.name.localeCompare(b.name))
+        .forEach(p => {
+          if (placed.has(p.id)) return;
+          order.push(p); placed.add(p.id);
+          const s = p.spouse && byId(p.spouse);
+          if (s && s.gen === g && !placed.has(s.id)) { order.push(s); placed.add(s.id); }
+        });
+
+      order.forEach((p, i) => { rowPos[p.id] = i; });
+      html += `<div class="gen"><div class="gen-label">Generation ${g}</div>`;
+      let i = 0;
+      while (i < order.length) {
+        const p = order[i];
+        const s = p.spouse && byId(p.spouse);
+        if (s && order[i + 1] && order[i + 1].id === s.id) {
+          const kids = childrenOf(p.id, s.id).length;
+          const m = p.marriage || s.marriage || {};
+          const filled = m.date || m.place || m.notes;
+          const parts = [];
+          if (m.date) parts.push('Married ' + esc(m.date));
+          if (kids) parts.push(kids + ' child' + (kids > 1 ? 'ren' : ''));
+          const note = parts.length ? `<span class="hub-note">${parts.join(' · ')}</span>` : '';
+          html += `<div class="couple">${card(p)}<div class="bar"></div>
+            <button class="hub ${filled ? 'filled' : ''}" data-a="${p.id}" data-b="${s.id}" aria-label="Couple details">•${note}</button>
+            <div class="bar"></div>${card(s)}</div>`;
+          i += 2;
+        } else {
+          html += card(p);
+          i += 1;
+        }
+      }
+      html += '</div>';
+    });
+
+    stage.innerHTML = html;
+    drawLines();
+  }
+
+  function drawLines() {
+    const stage = $('stage');
+    const svg = $('lines');
+    if (!svg) return;
+    const origin = stage.getBoundingClientRect();
+    const inv = 1 / scale;
+    const pos = id => {
+      const el = stage.querySelector(`.person[data-id="${id}"]`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { cx: (r.left + r.width / 2 - origin.left) * inv, top: (r.top - origin.top) * inv, bottom: (r.bottom - origin.top) * inv };
+    };
+
+    svg.setAttribute('width', stage.scrollWidth);
+    svg.setAttribute('height', stage.scrollHeight);
+    svg.setAttribute('viewBox', `0 0 ${stage.scrollWidth} ${stage.scrollHeight}`);
+
+    const groups = {};
+    people.forEach(c => {
+      if (!c.father && !c.mother) return;
+      let a = c.father || '', b = c.mother || '';
+      // a child of a single listed parent joins that parent's couple, so one family = one connector
+      if (a && !b && byId(a).spouse) b = byId(a).spouse;
+      if (b && !a && byId(b).spouse) a = byId(b).spouse;
+      const key = [a, b].sort().join('|');
+      (groups[key] = groups[key] || []).push(c);
+    });
+
+    const stroke = 'stroke="var(--line)" stroke-width="2"';
+    let out = '';
+    Object.keys(groups).forEach(key => {
+      const [a, b] = key.split('|');
+      const parents = [a, b].filter(Boolean).map(pos).filter(Boolean);
+      const children = groups[key].map(c => pos(c.id)).filter(Boolean);
+      if (!parents.length || !children.length) return;
+
+      const hub = a && b ? stage.querySelector(`.hub[data-a="${a}"][data-b="${b}"], .hub[data-a="${b}"][data-b="${a}"]`) : null;
+      let px, pBottom;
+      if (hub) {
+        const r = hub.getBoundingClientRect();
+        px = (r.left + r.width / 2 - origin.left) * inv;
+        pBottom = (r.bottom - origin.top) * inv;
+      } else {
+        px = parents.reduce((s, p) => s + p.cx, 0) / parents.length;
+        pBottom = Math.max(...parents.map(p => p.bottom));
+      }
+      const top = Math.min(...children.map(c => c.top));
+      const midY = pBottom + Math.max(18, (top - pBottom) / 2);
+      const xs = children.map(c => c.cx);
+      out += `<line x1="${px}" y1="${pBottom}" x2="${px}" y2="${midY}" ${stroke}/>`;
+      out += `<line x1="${Math.min(...xs, px)}" y1="${midY}" x2="${Math.max(...xs, px)}" y2="${midY}" ${stroke}/>`;
+      children.forEach(c => { out += `<line x1="${c.cx}" y1="${midY}" x2="${c.cx}" y2="${c.top}" ${stroke}/>`; });
+    });
+    svg.innerHTML = out;
+  }
+
+  // ---------- person form ----------
+  function fillPersonSelects(selected, excludeId) {
+    const options = people
+      .filter(p => p.id !== excludeId)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(p => `<option value="${p.id}">${esc(p.name)}${p.born ? ' (b. ' + esc(p.born) + ')' : ''}</option>`)
+      .join('');
+    const none = '<option value="">Not known</option>';
+    $('pFather').innerHTML = none + people.filter(p => p.id !== excludeId && p.gender !== 'Female').sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    $('pMother').innerHTML = none + people.filter(p => p.id !== excludeId && p.gender !== 'Male').sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    $('pSpouse').innerHTML = none + options;
+    $('pFather').value = selected.father || '';
+    $('pMother').value = selected.mother || '';
+    $('pSpouse').value = selected.spouse || '';
+  }
+
+  function setGender(v) {
+    document.querySelectorAll('input[name="pGender"]').forEach(r => { r.checked = (r.value === v); });
+    document.querySelectorAll('.seg label.opt').forEach(l => {
+      const inp = l.querySelector('input');
+      l.style.background = inp.checked ? 'var(--accent)' : '';
+      l.style.color = inp.checked ? '#fff' : '';
+      l.style.borderColor = inp.checked ? 'var(--accent)' : '';
+    });
+  }
+
+  function openPerson(id, presetParents) {
+    editingId = id || null;
+    const p = id ? byId(id) : { father: '', mother: '', spouse: '', gen: 1 };
+    const pre = presetParents || {};
+    const data = {
+      father: p.father || pre.father || '',
+      mother: p.mother || pre.mother || '',
+      spouse: p.spouse || '',
+      gen: p.gen || 1
+    };
+    $('pTitle').textContent = id ? 'Edit person' : 'Add a person';
+    $('pName').value = p.name || '';
+    $('pBorn').value = p.born || '';
+    $('pDied').value = p.died || '';
+    $('pPlace').value = p.place || '';
+    $('pNotes').value = p.notes || '';
+    $('pErr').textContent = '';
+    setGender(p.gender || '');
+    fillPersonSelects(data, id);
+
+    $('pDelete').hidden = !id;
+    $('personOverlay').classList.add('open');
+    $('pName').focus();
+  }
+
+  function closePerson() { $('personOverlay').classList.remove('open'); editingId = null; }
+
+  $('personForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('pName').value.trim();
+    if (!name) { $('pErr').textContent = 'Please type the name first.'; $('pName').focus(); return; }
+    const genderInput = document.querySelector('input[name="pGender"]:checked');
+    const data = {
+      name,
+      gender: genderInput ? genderInput.value : '',
+      born: $('pBorn').value.trim(),
+      died: $('pDied').value.trim(),
+      father: $('pFather').value,
+      mother: $('pMother').value,
+      spouse: $('pSpouse').value,
+      gen: 1,
+      place: $('pPlace').value.trim(),
+      notes: $('pNotes').value.trim()
+    };
+    if (data.father && data.father === data.mother) { $('pErr').textContent = 'Father and mother cannot be the same person.'; return; }
+
+    let id = editingId;
+    if (id) {
+      const p = byId(id);
+      const oldSpouse = p.spouse;
+      Object.assign(p, data);
+      if (oldSpouse && oldSpouse !== data.spouse) { const o = byId(oldSpouse); if (o && o.spouse === id) o.spouse = ''; }
+    } else {
+      id = uid();
+      people.push({ id, ...data });
+    }
+    const me = byId(id);
+    if (data.spouse) { const s = byId(data.spouse); if (s) s.spouse = id; }
+    people.forEach(x => { if (x.spouse === id && x.id !== data.spouse) x.spouse = ''; });
+
+    fixGenerations();
+    saveData();
+    closePerson();
+    build();
+  });
+
+  $('pCancel').addEventListener('click', closePerson);
+  $('personOverlay').addEventListener('click', e => { if (e.target.id === 'personOverlay') closePerson(); });
+  document.querySelectorAll('input[name="pGender"]').forEach(r => r.addEventListener('change', () => setGender(r.value)));
+
+  $('pDelete').addEventListener('click', () => {
+    const p = byId(editingId);
+    if (!p || !confirm(`Remove ${p.name} from the tree?`)) return;
+    people = people.filter(x => x.id !== p.id);
+    people.forEach(x => {
+      if (x.father === p.id) x.father = '';
+      if (x.mother === p.id) x.mother = '';
+      if (x.spouse === p.id) x.spouse = '';
+    });
+    fixGenerations();
+    saveData();
+    closePerson();
+    build();
+  });
+
+  $('addBtn').addEventListener('click', () => openPerson());
+
+  // ---------- couple details ----------
+  function openCouple(a, b) {
+    coupleCtx = { a, b };
+    const pa = byId(a), pb = byId(b);
+    const m = pa.marriage || pb.marriage || {};
+    $('cSub').textContent = `${pa.name}  and  ${pb.name}`;
+    $('cDate').value = m.date || '';
+    $('cPlace').value = m.place || '';
+    $('cNotes').value = m.notes || '';
+    const kids = childrenOf(a, b);
+    $('cKids').innerHTML = kids.length
+      ? kids.map(k => `<div>${esc(k.name)}${k.born ? ' (born ' + esc(k.born) + ')' : ''}</div>`).join('')
+      : '<div style="border:none;color:var(--muted)">No children added yet.</div>';
+    $('coupleOverlay').classList.add('open');
+  }
+
+  function closeCouple() { $('coupleOverlay').classList.remove('open'); coupleCtx = null; }
+
+  $('cCancel').addEventListener('click', closeCouple);
+  $('coupleOverlay').addEventListener('click', e => { if (e.target.id === 'coupleOverlay') closeCouple(); });
+
+  $('cSave').addEventListener('click', () => {
+    if (!coupleCtx) return;
+    const info = {
+      date: $('cDate').value.trim(),
+      place: $('cPlace').value.trim(),
+      notes: $('cNotes').value.trim()
+    };
+    [coupleCtx.a, coupleCtx.b].forEach(id => { const p = byId(id); if (p) p.marriage = info; });
+    saveData();
+    closeCouple();
+    build();
+  });
+
+  $('cAddChild').addEventListener('click', () => {
+    if (!coupleCtx) return;
+    const { a, b } = coupleCtx;
+    const pa = byId(a);
+    const father = pa.gender === 'Male' ? a : b;
+    const mother = father === a ? b : a;
+    closeCouple();
+    openPerson(null, { father, mother });
+  });
+
+  // ---------- tap handling ----------
+  $('stage').addEventListener('click', e => {
+    const hub = e.target.closest('.hub');
+    if (hub) { openCouple(hub.dataset.a, hub.dataset.b); return; }
+    const card = e.target.closest('.person');
+    if (card) openPerson(card.dataset.id);
+  });
+
+  window.addEventListener('resize', drawLines);
+
+  people = load();
+  fixGenerations();
+  build();
+})();
+</script>
+</body>
+</html>

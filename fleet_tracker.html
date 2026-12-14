@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="./manifest.json" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>FleetLog — Offline Trip, Vehicle & Driver Tracker</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-header: #0f172a;
+      --bg-subtle: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent-amber: #d97706;
+      --accent-amber-soft: #fffbeb;
+      --accent-emerald: #059669;
+      --accent-emerald-soft: #ecfdf5;
+      --accent-purple: #7c3aed;
+      --accent-purple-soft: #f5f3ff;
+      --accent-rose: #dc2626;
+      --accent-rose-soft: #fef2f2;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.16);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    /* ==========================================================================
+       2. LAYOUT & HEADER
+       ========================================================================== */
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg-app);
+      position: relative;
+    }
+
+    .app-header {
+      background: var(--bg-header);
+      color: #ffffff;
+      padding: 16px 18px 18px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .offline-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Summary Strip inside Header */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .summary-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+    }
+
+    .summary-label {
+      font-size: 10px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+    }
+
+    .summary-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .summary-val.amber { color: #fbbf24; }
+    .summary-val.emerald { color: #34d399; }
+
+    /* Main View Tabs (Trips vs Drivers) */
+    .view-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: var(--radius-md);
+    }
+
+    .view-tab-btn {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .view-tab-btn.active {
+      background: #ffffff;
+      color: var(--bg-header);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ==========================================================================
+       3. FILTER CHIPS & SEARCH BAR
+       ========================================================================== */
+    .main-content {
+      padding: 14px 16px;
+    }
+
+    .filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      padding: 7px 14px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      background: var(--bg-header);
+      color: #ffffff;
+      border-color: var(--bg-header);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .search-input, .date-filter {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .search-input:focus, .date-filter:focus {
+      border-color: var(--primary);
+    }
+
+    /* ==========================================================================
+       4. TRIP CARDS & DRIVER SUMMARY CARDS
+       ========================================================================== */
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin: 4px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .trip-card, .driver-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .trip-card-top, .driver-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .driver-avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .driver-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .driver-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .driver-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-v1 { background: var(--primary-soft); color: var(--primary); }
+    .badge-v2 { background: var(--accent-purple-soft); color: var(--accent-purple); }
+    .badge-v3 { background: var(--accent-emerald-soft); color: var(--accent-emerald); }
+    .badge-v4 { background: var(--accent-amber-soft); color: var(--accent-amber); }
+
+    .trip-route {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 5px;
+    }
+
+    .trip-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .trip-total {
+      text-align: right;
+    }
+
+    .trip-total-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .trip-total-amount {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .money-breakdown {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+
+    .money-breakdown.three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .money-item span {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+
+    .money-item strong {
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .money-item strong.extra-val {
+      color: var(--accent-amber);
+    }
+
+    .money-item strong.total-val {
+      color: var(--accent-emerald);
+    }
+
+    .extras-list {
+      border-top: 1px dashed var(--border-strong);
+      padding-top: 8px;
+      margin-bottom: 10px;
+    }
+
+    .extra-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      padding: 3px 0;
+      color: var(--text-secondary);
+    }
+
+    .extra-row strong {
+      color: var(--accent-amber);
+    }
+
+    .trip-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-sm.primary {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+      color: var(--primary);
+    }
+
+    .btn-sm.amber {
+      background: var(--accent-amber-soft);
+      border-color: #fde68a;
+      color: var(--accent-amber);
+    }
+
+    .btn-sm.danger {
+      color: var(--accent-rose);
+      border-color: #fecaca;
+      background: var(--accent-rose-soft);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-secondary);
+    }
+
+    .empty-state h3 {
+      font-size: 16px;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    /* ==========================================================================
+       5. FLOATING ACTION BUTTON & MODALS
+       ========================================================================== */
+    .fab {
+      position: fixed;
+      bottom: 20px;
+      right: max(18px, calc(50vw - 242px));
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-full);
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 40;
+    }
+
+    .fab:active {
+      background: var(--primary-hover);
+      transform: scale(0.98);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--bg-surface);
+      width: 100%;
+      max-width: 500px;
+      border-radius: 20px;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text-secondary);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       6. SETTINGS & VEHICLE EDITOR CARDS
+       ========================================================================== */
+    .settings-section {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .settings-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .vehicle-config-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .vehicle-config-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .backup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-full);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">FL</div>
+          <div>
+            <div class="brand-title" id="headerAppTitle">FleetLog</div>
+            <div class="brand-sub"><span class="offline-dot"></span> Offline Storage Ready</div>
+          </div>
+        </div>
+        <button class="icon-btn" id="openSettingsBtn" title="Defaults, Vehicles & Backup" aria-label="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-box">
+          <div class="summary-label">Base Given</div>
+          <div class="summary-val" id="sumBase">₹0</div>
+        </div>
+        <div class="summary-box">
+          <div class="summary-label">Extra Given</div>
+          <div class="summary-val amber" id="sumExtra">₹0</div>
+        </div>
+        <div class="summary-box">
+          <div class="summary-label">Total Out</div>
+          <div class="summary-val emerald" id="sumTotal">₹0</div>
+        </div>
+      </div>
+
+      <!-- View Switcher: Trips vs Drivers -->
+      <div class="view-tabs" role="tablist">
+        <button type="button" class="view-tab-btn active" id="tabTripsBtn" data-view="TRIPS">Trip Logs</button>
+        <button type="button" class="view-tab-btn" id="tabDriversBtn" data-view="DRIVERS">Drivers</button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <!-- Dynamic Vehicle Filter Chips -->
+      <div class="filter-scroll" id="vehicleChips"></div>
+
+      <!-- Search & Date Filter -->
+      <div class="controls-row">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search driver, route, note..." />
+        <input type="date" id="dateFilter" class="date-filter" title="Filter by date" />
+      </div>
+
+      <div class="section-title">
+        <span id="sectionHeading">Trip Logs (0)</span>
+        <button type="button" id="clearFiltersBtn" style="background:none;border:none;color:var(--primary);font-size:12px;font-weight:600;cursor:pointer;display:none;">Reset Filters</button>
+      </div>
+
+      <!-- Primary List Container (renders either Trips or Driver Summaries) -->
+      <div id="mainListContainer"></div>
+    </main>
+
+    <!-- NEW TRIP FAB -->
+    <button class="fab" id="openNewTripBtn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      New Trip
+    </button>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: NEW / EDIT TRIP
+       ======================================================================== -->
+  <div class="modal-backdrop" id="tripModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="tripModalTitle">Record New Trip</h2>
+        <button class="close-btn" data-close="tripModal">&times;</button>
+      </div>
+      <form id="tripForm">
+        <input type="hidden" id="editTripId" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="tripVehicle">Vehicle *</label>
+            <select id="tripVehicle" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tripDate">Date *</label>
+            <input type="date" id="tripDate" class="form-control" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="tripDriver">Driver Name *</label>
+            <input type="text" id="tripDriver" list="driverSuggestions" class="form-control" placeholder="e.g., Ramesh" required />
+            <datalist id="driverSuggestions"></datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tripBaseAmount">Base Amount Given *</label>
+            <input type="number" id="tripBaseAmount" class="form-control" min="0" step="any" placeholder="0" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tripRoute">Trip Route / Purpose *</label>
+          <input type="text" id="tripRoute" class="form-control" placeholder="e.g., Kalasa to Chikmagalur" required />
+        </div>
+
+        <div id="initialExtraSection" class="settings-section" style="margin-top:8px;">
+          <div class="settings-section-title">Initial Extra Given (Optional)</div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="initExtraAmount">Extra Amount</label>
+              <input type="number" id="initExtraAmount" class="form-control" min="0" step="any" placeholder="0" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="initExtraReason">Reason</label>
+              <input type="text" id="initExtraReason" class="form-control" placeholder="Diesel, Toll, Food..." />
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">Save Trip</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: ADD EXTRA EXPENSE TO EXISTING TRIP
+       ======================================================================== -->
+  <div class="modal-backdrop" id="extraModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">Add Extra Amount</h2>
+        <button class="close-btn" data-close="extraModal">&times;</button>
+      </div>
+      <form id="extraForm">
+        <input type="hidden" id="extraTripId" />
+        <p id="extraTripSummary" style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;"></p>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="extraAmountInput">Extra Amount *</label>
+            <input type="number" id="extraAmountInput" class="form-control" min="1" step="any" placeholder="500" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="extraReasonInput">Reason *</label>
+            <input type="text" id="extraReasonInput" class="form-control" placeholder="Diesel / Toll / Repair" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">Add Extra Expense</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: DEFAULTS, VEHICLES & BACKUP SETTINGS
+       ======================================================================== -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">Defaults, Vehicles & Backup</h2>
+        <button class="close-btn" data-close="settingsModal">&times;</button>
+      </div>
+
+      <form id="settingsForm">
+        <!-- General Defaults -->
+        <div class="settings-section">
+          <div class="settings-section-title">General App Defaults</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="cfgBusinessName">Fleet / Business Name</label>
+              <input type="text" id="cfgBusinessName" class="form-control" placeholder="FleetLog" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfgCurrency">Currency Symbol</label>
+              <select id="cfgCurrency" class="form-control">
+                <option value="₹">₹ (INR)</option>
+                <option value="$">$ (USD)</option>
+                <option value="€">€ (EUR)</option>
+                <option value="£">£ (GBP)</option>
+                <option value="AED ">AED</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="cfgDefaultBase">Default Base Amount</label>
+              <input type="number" id="cfgDefaultBase" class="form-control" min="0" step="any" placeholder="e.g., 1500" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="cfgDefaultExtraReason">Default Extra Reason</label>
+              <input type="text" id="cfgDefaultExtraReason" class="form-control" placeholder="e.g., Diesel" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Fleet Size & Vehicle Setup -->
+        <div class="settings-section">
+          <div class="settings-section-title">
+            <span>Fleet Vehicles</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <label for="cfgVehicleCount" style="font-size:11px;color:var(--text-secondary);">Count:</label>
+              <input type="number" id="cfgVehicleCount" min="1" max="20" style="width:58px;padding:4px 6px;border:1px solid var(--border-strong);border-radius:6px;font-weight:700;" />
+            </div>
+          </div>
+          <p style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">
+            Set how many vehicles you own, their names/plates, and default assigned drivers.
+          </p>
+          <div id="vehicleConfigList"></div>
+        </div>
+
+        <button type="submit" class="btn-primary">Save Defaults & Vehicles</button>
+      </form>
+
+      <!-- Backup & Sharing -->
+      <div class="settings-section" style="margin-top:16px;margin-bottom:0;">
+        <div class="settings-section-title">Export, Share & Backup</div>
+        <div class="backup-grid">
+          <button type="button" class="btn-secondary" id="exportCsvBtn">Export CSV (Excel)</button>
+          <button type="button" class="btn-secondary" id="shareTextBtn">Copy / Share Report</button>
+          <button type="button" class="btn-secondary" id="exportJsonBtn">Backup JSON</button>
+          <label class="btn-secondary" style="cursor:pointer;">
+            Restore JSON
+            <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ========================================================================
+       1. LOCAL STORAGE & DEFAULT STATE CONTROLLER
+       ======================================================================== */
+    const STORAGE_KEY = "fleetlog_offline_v2";
+
+    const DEFAULT_STATE = {
+      settings: {
+        businessName: "FleetLog",
+        currency: "₹",
+        defaultBaseAmount: "",
+        defaultExtraReason: "Diesel",
+        defaultVehicleId: "v1"
+      },
+      vehicles: [
+        { id: "v1", name: "Vehicle 1", plate: "KA-18-AB-1001", defaultDriver: "" },
+        { id: "v2", name: "Vehicle 2", plate: "KA-18-AB-1002", defaultDriver: "" }
+      ],
+      trips: []
+    };
+
+    const Store = {
+      state: null,
+
+      init() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            this.state = {
+              settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+              vehicles: Array.isArray(parsed.vehicles) && parsed.vehicles.length ? parsed.vehicles : DEFAULT_STATE.vehicles,
+              trips: Array.isArray(parsed.trips) ? parsed.trips : []
+            };
+          } else {
+            this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            this.save();
+          }
+        } catch (e) {
+          this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      },
+
+      save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+      },
+
+      getVehicle(id) {
+        return this.state.vehicles.find(v => v.id === id) || { id, name: "Unknown Vehicle", plate: "", defaultDriver: "" };
+      },
+
+      getKnownDriverNames() {
+        const names = new Set();
+        this.state.vehicles.forEach(v => {
+          if (v.defaultDriver && v.defaultDriver.trim()) names.add(v.defaultDriver.trim());
+        });
+        this.state.trips.forEach(t => {
+          if (t.driver && t.driver.trim()) names.add(t.driver.trim());
+        });
+        return Array.from(names).sort((a, b) => a.localeCompare(b));
+      },
+
+      addTrip(trip) {
+        this.state.trips.unshift(trip);
+        this.save();
+      },
+
+      updateTrip(updated) {
+        const idx = this.state.trips.findIndex(t => t.id === updated.id);
+        if (idx !== -1) {
+          this.state.trips[idx] = updated;
+          this.save();
+        }
+      },
+
+      deleteTrip(id) {
+        this.state.trips = this.state.trips.filter(t => t.id !== id);
+        this.save();
+      },
+
+      addExtraToTrip(tripId, extraObj) {
+        const trip = this.state.trips.find(t => t.id === tripId);
+        if (trip) {
+          trip.extras = trip.extras || [];
+          trip.extras.push(extraObj);
+          this.save();
+        }
+      }
+    };
+
+    /* ========================================================================
+       2. UI CONTROLLER & RENDERING
+       ======================================================================== */
+    const UI = {
+      activeView: "TRIPS", // "TRIPS" or "DRIVERS"
+      selectedVehicleFilter: "ALL",
+
+      init() {
+        Store.init();
+        this.bindEvents();
+        this.renderAll();
+      },
+
+      formatMoney(num) {
+        const val = Number(num) || 0;
+        return `${Store.state.settings.currency}${val.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+      },
+
+      todayISO() {
+        const now = new Date();
+        const offset = now.getTimezoneOffset() * 60000;
+        return new Date(now - offset).toISOString().split("T")[0];
+      },
+
+      showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+      },
+
+      openModal(id) {
+        document.getElementById(id).classList.add("open");
+      },
+
+      closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      },
+
+      setView(viewName) {
+        this.activeView = viewName;
+        document.getElementById("tabTripsBtn").classList.toggle("active", viewName === "TRIPS");
+        document.getElementById("tabDriversBtn").classList.toggle("active", viewName === "DRIVERS");
+        this.renderMainContent();
+      },
+
+      getFilteredTrips() {
+        const query = document.getElementById("searchInput").value.trim().toLowerCase();
+        const dateVal = document.getElementById("dateFilter").value;
+
+        return Store.state.trips.filter(trip => {
+          if (this.selectedVehicleFilter !== "ALL" && trip.vehicleId !== this.selectedVehicleFilter) {
+            return false;
+          }
+          if (dateVal && trip.date !== dateVal) {
+            return false;
+          }
+          if (query) {
+            const veh = Store.getVehicle(trip.vehicleId);
+            const extraText = (trip.extras || []).map(e => e.reason).join(" ");
+            const haystack = `${trip.driver} ${trip.route} ${veh.name} ${veh.plate} ${extraText}`.toLowerCase();
+            if (!haystack.includes(query)) return false;
+          }
+          return true;
+        });
+      },
+
+      renderAll() {
+        document.getElementById("headerAppTitle").textContent = Store.state.settings.businessName || "FleetLog";
+        this.renderVehicleChips();
+        this.renderMainContent();
+      },
+
+      renderVehicleChips() {
+        const container = document.getElementById("vehicleChips");
+        const chips = [{ id: "ALL", label: `All (${Store.state.vehicles.length})` }];
+        Store.state.vehicles.forEach(v => {
+          chips.push({ id: v.id, label: v.plate ? `${v.name} · ${v.plate}` : v.name });
+        });
+
+        if (this.selectedVehicleFilter !== "ALL" && !Store.state.vehicles.some(v => v.id === this.selectedVehicleFilter)) {
+          this.selectedVehicleFilter = "ALL";
+        }
+
+        container.innerHTML = chips.map(c => `
+          <button type="button" class="chip ${this.selectedVehicleFilter === c.id ? "active" : ""}" data-veh-filter="${c.id}">
+            ${this.escapeHTML(c.label)}
+          </button>
+        `).join("");
+      },
+
+      renderMainContent() {
+        const filtered = this.getFilteredTrips();
+        let totalBase = 0;
+        let totalExtra = 0;
+
+        filtered.forEach(t => {
+          totalBase += Number(t.baseAmount) || 0;
+          const extrasSum = (t.extras || []).reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+          totalExtra += extrasSum;
+        });
+
+        document.getElementById("sumBase").textContent = this.formatMoney(totalBase);
+        document.getElementById("sumExtra").textContent = this.formatMoney(totalExtra);
+        document.getElementById("sumTotal").textContent = this.formatMoney(totalBase + totalExtra);
+
+        const hasFilter = this.selectedVehicleFilter !== "ALL" || document.getElementById("searchInput").value.trim() !== "" || document.getElementById("dateFilter").value !== "";
+        document.getElementById("clearFiltersBtn").style.display = hasFilter ? "inline" : "none";
+
+        if (this.activeView === "DRIVERS") {
+          this.renderDriversView(filtered);
+        } else {
+          this.renderTripsView(filtered);
+        }
+      },
+
+      renderTripsView(filtered) {
+        document.getElementById("sectionHeading").textContent = `Trip Logs (${filtered.length})`;
+        const listEl = document.getElementById("mainListContainer");
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <h3>No trips found</h3>
+              <p style="font-size:13px;">Tap <strong>+ New Trip</strong> below to record a driver trip, or reset your active filters.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map((trip) => {
+          const veh = Store.getVehicle(trip.vehicleId);
+          const vIndex = Store.state.vehicles.findIndex(v => v.id === trip.vehicleId);
+          const badgeClass = `badge-v${(vIndex % 4) + 1}`;
+          const base = Number(trip.baseAmount) || 0;
+          const extras = trip.extras || [];
+          const extraSum = extras.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+          const grandTotal = base + extraSum;
+
+          const extrasHtml = extras.length ? `
+            <div class="extras-list">
+              ${extras.map(ex => `
+                <div class="extra-row">
+                  <span>+ ${this.escapeHTML(ex.reason || "Extra")}</span>
+                  <strong>${this.formatMoney(ex.amount)}</strong>
+                </div>
+              `).join("")}
+            </div>
+          ` : "";
+
+          return `
+            <article class="trip-card">
+              <div class="trip-card-top">
+                <div>
+                  <span class="badge ${badgeClass}">${this.escapeHTML(veh.name)}${veh.plate ? " · " + this.escapeHTML(veh.plate) : ""}</span>
+                  <div class="trip-route">${this.escapeHTML(trip.route)}</div>
+                  <div class="trip-meta">Driver: <strong>${this.escapeHTML(trip.driver)}</strong> · ${this.escapeHTML(trip.date)}</div>
+                </div>
+                <div class="trip-total">
+                  <div class="trip-total-label">Total Given</div>
+                  <div class="trip-total-amount">${this.formatMoney(grandTotal)}</div>
+                </div>
+              </div>
+
+              <div class="money-breakdown">
+                <div class="money-item">
+                  <span>Base Given</span>
+                  <strong>${this.formatMoney(base)}</strong>
+                </div>
+                <div class="money-item">
+                  <span>Extra Given (${extras.length})</span>
+                  <strong class="extra-val">${this.formatMoney(extraSum)}</strong>
+                </div>
+              </div>
+
+              ${extrasHtml}
+
+              <div class="trip-actions">
+                <button type="button" class="btn-sm amber" data-add-extra="${trip.id}">+ Add Extra</button>
+                <button type="button" class="btn-sm" data-edit-trip="${trip.id}">Edit</button>
+                <button type="button" class="btn-sm danger" data-del-trip="${trip.id}">Delete</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      },
+
+      renderDriversView(filtered) {
+        // Group filtered trips by normalized driver name
+        const driverMap = new Map();
+
+        filtered.forEach(t => {
+          const rawName = (t.driver || "Unassigned").trim();
+          const key = rawName.toLowerCase();
+          if (!driverMap.has(key)) {
+            driverMap.set(key, {
+              name: rawName,
+              tripCount: 0,
+              baseTotal: 0,
+              extraTotal: 0,
+              vehicles: new Set(),
+              lastDate: t.date || ""
+            });
+          }
+          const entry = driverMap.get(key);
+          entry.tripCount += 1;
+          entry.baseTotal += Number(t.baseAmount) || 0;
+          entry.extraTotal += (t.extras || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          const veh = Store.getVehicle(t.vehicleId);
+          entry.vehicles.add(veh.name);
+          if (t.date && t.date > entry.lastDate) {
+            entry.lastDate = t.date;
+          }
+        });
+
+        const drivers = Array.from(driverMap.values()).sort((a, b) => (b.baseTotal + b.extraTotal) - (a.baseTotal + a.extraTotal));
+        document.getElementById("sectionHeading").textContent = `Drivers (${drivers.length})`;
+        const listEl = document.getElementById("mainListContainer");
+
+        if (drivers.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <h3>No driver records yet</h3>
+              <p style="font-size:13px;">Once you record trips for your drivers, each driver's total base, extra expenses, and trip count will appear here.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = drivers.map(d => {
+          const grandTotal = d.baseTotal + d.extraTotal;
+          const initials = d.name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase() || "DR";
+          const vehList = Array.from(d.vehicles).join(", ");
+
+          return `
+            <article class="driver-card">
+              <div class="driver-card-top">
+                <div class="driver-avatar-row">
+                  <div class="driver-avatar">${this.escapeHTML(initials)}</div>
+                  <div>
+                    <div class="driver-name">${this.escapeHTML(d.name)}</div>
+                    <div class="driver-sub">${d.tripCount} ${d.tripCount === 1 ? "trip" : "trips"} · ${this.escapeHTML(vehList)}</div>
+                  </div>
+                </div>
+                <div class="trip-total">
+                  <div class="trip-total-label">Last Trip</div>
+                  <div style="font-size:12px;font-weight:700;color:var(--text-secondary);">${this.escapeHTML(d.lastDate)}</div>
+                </div>
+              </div>
+
+              <div class="money-breakdown three-col">
+                <div class="money-item">
+                  <span>Base Given</span>
+                  <strong>${this.formatMoney(d.baseTotal)}</strong>
+                </div>
+                <div class="money-item">
+                  <span>Extra Given</span>
+                  <strong class="extra-val">${this.formatMoney(d.extraTotal)}</strong>
+                </div>
+                <div class="money-item">
+                  <span>Total Out</span>
+                  <strong class="total-val">${this.formatMoney(grandTotal)}</strong>
+                </div>
+              </div>
+
+              <div class="trip-actions">
+                <button type="button" class="btn-sm" data-share-driver="${this.escapeHTML(d.name)}">Share Summary</button>
+                <button type="button" class="btn-sm primary" data-view-driver-trips="${this.escapeHTML(d.name)}">View Trips &rarr;</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      },
+
+      /* ======================================================================
+         3. MODAL FORMS & SETTINGS BUILDERS
+         ====================================================================== */
+      populateDriverDatalist() {
+        const datalist = document.getElementById("driverSuggestions");
+        const drivers = Store.getKnownDriverNames();
+        datalist.innerHTML = drivers.map(name => `<option value="${this.escapeHTML(name)}"></option>`).join("");
+      },
+
+      openNewTripModal() {
+        document.getElementById("tripModalTitle").textContent = "Record New Trip";
+        document.getElementById("editTripId").value = "";
+        document.getElementById("initialExtraSection").style.display = "block";
+        this.populateDriverDatalist();
+
+        const vehSelect = document.getElementById("tripVehicle");
+        vehSelect.innerHTML = Store.state.vehicles.map(v =>
+          `<option value="${v.id}">${this.escapeHTML(v.name)}${v.plate ? " (" + this.escapeHTML(v.plate) + ")" : ""}</option>`
+        ).join("");
+
+        const defaultVehId = this.selectedVehicleFilter !== "ALL"
+          ? this.selectedVehicleFilter
+          : (Store.state.settings.defaultVehicleId || Store.state.vehicles[0].id);
+        vehSelect.value = defaultVehId;
+
+        const selectedVeh = Store.getVehicle(vehSelect.value);
+        const searchText = document.getElementById("searchInput").value.trim();
+        document.getElementById("tripDate").value = this.todayISO();
+        document.getElementById("tripDriver").value = selectedVeh.defaultDriver || (this.activeView === "DRIVERS" && searchText ? searchText : "");
+        document.getElementById("tripBaseAmount").value = Store.state.settings.defaultBaseAmount || "";
+        document.getElementById("tripRoute").value = "";
+        document.getElementById("initExtraAmount").value = "";
+        document.getElementById("initExtraReason").value = Store.state.settings.defaultExtraReason || "";
+
+        this.openModal("tripModal");
+      },
+
+      openEditTripModal(tripId) {
+        const trip = Store.state.trips.find(t => t.id === tripId);
+        if (!trip) return;
+
+        document.getElementById("tripModalTitle").textContent = "Edit Trip";
+        document.getElementById("editTripId").value = trip.id;
+        document.getElementById("initialExtraSection").style.display = "none";
+        this.populateDriverDatalist();
+
+        const vehSelect = document.getElementById("tripVehicle");
+        vehSelect.innerHTML = Store.state.vehicles.map(v =>
+          `<option value="${v.id}">${this.escapeHTML(v.name)}${v.plate ? " (" + this.escapeHTML(v.plate) + ")" : ""}</option>`
+        ).join("");
+        vehSelect.value = trip.vehicleId;
+
+        document.getElementById("tripDate").value = trip.date;
+        document.getElementById("tripDriver").value = trip.driver;
+        document.getElementById("tripBaseAmount").value = trip.baseAmount;
+        document.getElementById("tripRoute").value = trip.route;
+
+        this.openModal("tripModal");
+      },
+
+      openExtraModal(tripId) {
+        const trip = Store.state.trips.find(t => t.id === tripId);
+        if (!trip) return;
+        const veh = Store.getVehicle(trip.vehicleId);
+        document.getElementById("extraTripId").value = trip.id;
+        document.getElementById("extraTripSummary").textContent = `${veh.name} · ${trip.driver} (${trip.route})`;
+        document.getElementById("extraAmountInput").value = "";
+        document.getElementById("extraReasonInput").value = Store.state.settings.defaultExtraReason || "";
+        this.openModal("extraModal");
+      },
+
+      openSettingsModal() {
+        const s = Store.state.settings;
+        document.getElementById("cfgBusinessName").value = s.businessName || "FleetLog";
+        document.getElementById("cfgCurrency").value = s.currency || "₹";
+        document.getElementById("cfgDefaultBase").value = s.defaultBaseAmount || "";
+        document.getElementById("cfgDefaultExtraReason").value = s.defaultExtraReason || "";
+        document.getElementById("cfgVehicleCount").value = Store.state.vehicles.length;
+
+        this.renderVehicleConfigInputs(Store.state.vehicles);
+        this.openModal("settingsModal");
+      },
+
+      renderVehicleConfigInputs(vehiclesList) {
+        const container = document.getElementById("vehicleConfigList");
+        const defaultVehId = Store.state.settings.defaultVehicleId || (vehiclesList[0] && vehiclesList[0].id);
+
+        container.innerHTML = vehiclesList.map((v, idx) => `
+          <div class="vehicle-config-card" data-veh-idx="${idx}" data-veh-id="${v.id}">
+            <div class="vehicle-config-header">
+              <span>Vehicle #${idx + 1}</span>
+              <label style="font-weight:600;color:var(--text-secondary);display:flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="radio" name="defaultVehRadio" value="${v.id}" ${v.id === defaultVehId ? "checked" : ""} />
+                Default
+              </label>
+            </div>
+            <div class="form-row" style="margin-bottom:6px;">
+              <input type="text" class="form-control cfg-v-name" value="${this.escapeHTML(v.name)}" placeholder="Name (e.g., Bolero 1)" required />
+              <input type="text" class="form-control cfg-v-plate" value="${this.escapeHTML(v.plate || "")}" placeholder="Plate No. (optional)" />
+            </div>
+            <input type="text" class="form-control cfg-v-driver" value="${this.escapeHTML(v.defaultDriver || "")}" placeholder="Default Driver Name (auto-fills on new trip)" />
+          </div>
+        `).join("");
+      },
+
+      handleVehicleCountChange(newCount) {
+        const count = Math.max(1, Math.min(20, parseInt(newCount, 10) || 1));
+        const currentInputs = this.readVehicleInputsFromDOM();
+        const updated = [];
+
+        for (let i = 0; i < count; i++) {
+          if (currentInputs[i]) {
+            updated.push(currentInputs[i]);
+          } else {
+            updated.push({
+              id: `v${i + 1}_${Date.now().toString(36).slice(-3)}`,
+              name: `Vehicle ${i + 1}`,
+              plate: "",
+              defaultDriver: ""
+            });
+          }
+        }
+        this.renderVehicleConfigInputs(updated);
+      },
+
+      readVehicleInputsFromDOM() {
+        const cards = Array.from(document.querySelectorAll(".vehicle-config-card"));
+        return cards.map((card, idx) => ({
+          id: card.getAttribute("data-veh-id") || `v${idx + 1}`,
+          name: card.querySelector(".cfg-v-name").value.trim() || `Vehicle ${idx + 1}`,
+          plate: card.querySelector(".cfg-v-plate").value.trim(),
+          defaultDriver: card.querySelector(".cfg-v-driver").value.trim()
+        }));
+      },
+
+      /* ======================================================================
+         4. EXPORT & SHARING HELPERS
+         ====================================================================== */
+      exportCSV() {
+        if (!Store.state.trips.length) {
+          this.showToast("No trips to export");
+          return;
+        }
+        const headers = ["Date", "Vehicle", "Plate", "Driver", "Route", "Base Amount", "Extra Amount", "Total Amount", "Extra Details"];
+        const rows = Store.state.trips.map(t => {
+          const v = Store.getVehicle(t.vehicleId);
+          const base = Number(t.baseAmount) || 0;
+          const extras = t.extras || [];
+          const extraSum = extras.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          const extraNotes = extras.map(e => `${e.reason}: ${e.amount}`).join(" | ");
+          return [t.date, v.name, v.plate, t.driver, t.route, base, extraSum, base + extraSum, extraNotes]
+            .map(val => `"${String(val ?? "").replace(/"/g, '""')}"`).join(",");
+        });
+
+        const csv = [headers.join(","), ...rows].join("\n");
+        this.downloadFile(csv, `fleetlog_trips_${this.todayISO()}.csv`, "text/csv;charset=utf-8;");
+        this.showToast("CSV exported");
+      },
+
+      exportJSON() {
+        const json = JSON.stringify(Store.state, null, 2);
+        this.downloadFile(json, `fleetlog_backup_${this.todayISO()}.json`, "application/json");
+        this.showToast("JSON backup downloaded");
+      },
+
+      shareTripsList(tripsToShare, titleText) {
+        if (!tripsToShare.length) {
+          this.showToast("No trips to share");
+          return;
+        }
+        let baseTotal = 0;
+        let extraTotal = 0;
+        const lines = [`*${titleText}*`];
+
+        tripsToShare.forEach(t => {
+          const v = Store.getVehicle(t.vehicleId);
+          const b = Number(t.baseAmount) || 0;
+          const ex = (t.extras || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          baseTotal += b;
+          extraTotal += ex;
+          lines.push(`• ${t.date} | ${v.name} (${t.driver}) | ${t.route} → Base: ${this.formatMoney(b)}, Extra: ${this.formatMoney(ex)}, Total: ${this.formatMoney(b + ex)}`);
+        });
+
+        lines.push(`\n*Summary:* Base ${this.formatMoney(baseTotal)} + Extra ${this.formatMoney(extraTotal)} = *${this.formatMoney(baseTotal + extraTotal)}*`);
+        const text = lines.join("\n");
+
+        if (navigator.share) {
+          navigator.share({ title: titleText, text }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => this.showToast("Report copied to clipboard"));
+        }
+      },
+
+      downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      },
+
+      escapeHTML(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      },
+
+      /* ======================================================================
+         5. EVENT BINDINGS
+         ====================================================================== */
+      bindEvents() {
+        // View Switcher Tabs (Trip Logs vs Drivers)
+        document.querySelectorAll(".view-tab-btn").forEach(btn => {
+          btn.addEventListener("click", () => this.setView(btn.getAttribute("data-view")));
+        });
+
+        // Vehicle filter chips
+        document.getElementById("vehicleChips").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-veh-filter]");
+          if (!btn) return;
+          this.selectedVehicleFilter = btn.getAttribute("data-veh-filter");
+          this.renderAll();
+        });
+
+        // Search & Date filter
+        document.getElementById("searchInput").addEventListener("input", () => this.renderMainContent());
+        document.getElementById("dateFilter").addEventListener("change", () => this.renderMainContent());
+        document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+          this.selectedVehicleFilter = "ALL";
+          document.getElementById("searchInput").value = "";
+          document.getElementById("dateFilter").value = "";
+          this.renderAll();
+        });
+
+        // Open Modals
+        document.getElementById("openNewTripBtn").addEventListener("click", () => this.openNewTripModal());
+        document.getElementById("openSettingsBtn").addEventListener("click", () => this.openSettingsModal());
+
+        // Close Modals
+        document.querySelectorAll("[data-close]").forEach(btn => {
+          btn.addEventListener("click", () => this.closeModal(btn.getAttribute("data-close")));
+        });
+        document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+          backdrop.addEventListener("click", (e) => {
+            if (e.target === backdrop) backdrop.classList.remove("open");
+          });
+        });
+
+        // Auto-fill default driver when switching vehicle in New Trip modal
+        document.getElementById("tripVehicle").addEventListener("change", (e) => {
+          if (document.getElementById("editTripId").value) return;
+          const veh = Store.getVehicle(e.target.value);
+          if (veh.defaultDriver) {
+            document.getElementById("tripDriver").value = veh.defaultDriver;
+          }
+        });
+
+        // Submit New / Edit Trip
+        document.getElementById("tripForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const editId = document.getElementById("editTripId").value;
+          const vehicleId = document.getElementById("tripVehicle").value;
+          const date = document.getElementById("tripDate").value;
+          const driver = document.getElementById("tripDriver").value.trim();
+          const baseAmount = parseFloat(document.getElementById("tripBaseAmount").value) || 0;
+          const route = document.getElementById("tripRoute").value.trim();
+
+          if (editId) {
+            const existing = Store.state.trips.find(t => t.id === editId);
+            if (existing) {
+              Store.updateTrip({ ...existing, vehicleId, date, driver, baseAmount, route });
+              this.showToast("Trip updated");
+            }
+          } else {
+            const initExtraAmt = parseFloat(document.getElementById("initExtraAmount").value) || 0;
+            const initExtraReason = document.getElementById("initExtraReason").value.trim() || "Extra";
+            const extras = initExtraAmt > 0 ? [{ id: "ex_" + Date.now(), amount: initExtraAmt, reason: initExtraReason }] : [];
+
+            Store.addTrip({
+              id: "tr_" + Date.now(),
+              vehicleId,
+              date,
+              driver,
+              baseAmount,
+              route,
+              extras
+            });
+            this.showToast("Trip saved offline");
+          }
+
+          this.closeModal("tripModal");
+          this.renderAll();
+        });
+
+        // Delegated Actions on Main Container (both Trip Cards and Driver Cards)
+        document.getElementById("mainListContainer").addEventListener("click", (e) => {
+          // Trip actions
+          const extraBtn = e.target.closest("[data-add-extra]");
+          if (extraBtn) {
+            this.openExtraModal(extraBtn.getAttribute("data-add-extra"));
+            return;
+          }
+          const editBtn = e.target.closest("[data-edit-trip]");
+          if (editBtn) {
+            this.openEditTripModal(editBtn.getAttribute("data-edit-trip"));
+            return;
+          }
+          const delBtn = e.target.closest("[data-del-trip]");
+          if (delBtn) {
+            if (confirm("Delete this trip record?")) {
+              Store.deleteTrip(delBtn.getAttribute("data-del-trip"));
+              this.renderAll();
+              this.showToast("Trip deleted");
+            }
+            return;
+          }
+
+          // Driver actions
+          const viewDriverBtn = e.target.closest("[data-view-driver-trips]");
+          if (viewDriverBtn) {
+            const driverName = viewDriverBtn.getAttribute("data-view-driver-trips");
+            document.getElementById("searchInput").value = driverName;
+            this.setView("TRIPS");
+            return;
+          }
+          const shareDriverBtn = e.target.closest("[data-share-driver]");
+          if (shareDriverBtn) {
+            const driverName = shareDriverBtn.getAttribute("data-share-driver");
+            const driverTrips = this.getFilteredTrips().filter(
+              t => (t.driver || "Unassigned").trim().toLowerCase() === driverName.toLowerCase()
+            );
+            this.shareTripsList(driverTrips, `${Store.state.settings.businessName} — ${driverName} Report`);
+          }
+        });
+
+        // Submit Add Extra Modal
+        document.getElementById("extraForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const tripId = document.getElementById("extraTripId").value;
+          const amount = parseFloat(document.getElementById("extraAmountInput").value) || 0;
+          const reason = document.getElementById("extraReasonInput").value.trim() || "Extra";
+          if (amount > 0) {
+            Store.addExtraToTrip(tripId, { id: "ex_" + Date.now(), amount, reason });
+            this.closeModal("extraModal");
+            this.renderAll();
+            this.showToast("Extra expense added");
+          }
+        });
+
+        // Dynamic Vehicle Count Input in Settings
+        document.getElementById("cfgVehicleCount").addEventListener("change", (e) => {
+          this.handleVehicleCountChange(e.target.value);
+        });
+
+        // Save Settings & Defaults
+        document.getElementById("settingsForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const vehicles = this.readVehicleInputsFromDOM();
+          const checkedRadio = document.querySelector('input[name="defaultVehRadio"]:checked');
+          const defaultVehicleId = checkedRadio ? checkedRadio.value : vehicles[0].id;
+
+          Store.state.settings = {
+            businessName: document.getElementById("cfgBusinessName").value.trim() || "FleetLog",
+            currency: document.getElementById("cfgCurrency").value,
+            defaultBaseAmount: document.getElementById("cfgDefaultBase").value,
+            defaultExtraReason: document.getElementById("cfgDefaultExtraReason").value.trim(),
+            defaultVehicleId
+          };
+          Store.state.vehicles = vehicles;
+          Store.save();
+
+          this.closeModal("settingsModal");
+          this.renderAll();
+          this.showToast("Defaults & vehicles saved");
+        });
+
+        // Export & Backup Buttons
+        document.getElementById("exportCsvBtn").addEventListener("click", () => this.exportCSV());
+        document.getElementById("exportJsonBtn").addEventListener("click", () => this.exportJSON());
+        document.getElementById("shareTextBtn").addEventListener("click", () => {
+          this.shareTripsList(this.getFilteredTrips(), `${Store.state.settings.businessName} — Trip Report`);
+        });
+
+        document.getElementById("importJsonInput").addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            try {
+              const data = JSON.parse(evt.target.result);
+              if (data && Array.isArray(data.vehicles) && Array.isArray(data.trips)) {
+                Store.state = {
+                  settings: { ...DEFAULT_STATE.settings, ...(data.settings || {}) },
+                  vehicles: data.vehicles,
+                  trips: data.trips
+                };
+                Store.save();
+                this.closeModal("settingsModal");
+                this.renderAll();
+                this.showToast("Backup restored successfully");
+              } else {
+                alert("Invalid backup file format.");
+              }
+            } catch (err) {
+              alert("Could not read JSON backup file.");
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        });
+      }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => UI.init());
+    if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((err) => console.log("SW error:", err));
+}
+  </script>
+</body>
+</html>

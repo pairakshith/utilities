@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>My Mini Web Apps</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --header: #0f172a;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --radius: 14px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    header {
+      background: var(--header);
+      color: #fff;
+      padding: 24px 20px;
+      border-radius: 18px;
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      font-size: 14px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .search-box:focus {
+      border-color: var(--primary);
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .app-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .app-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .app-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .app-tag {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .app-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .app-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .app-file {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+
+    .note {
+      margin-top: 22px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Mini Tools & Apps</h1>
+      <p>Offline-capable single-file HTML tools hosted on GitHub Pages</p>
+    </header>
+
+    <input
+      type="text"
+      id="searchInput"
+      class="search-box"
+      placeholder="Filter apps by name or tag..."
+      aria-label="Filter apps"
+    />
+
+    <div class="app-grid" id="appGrid"></div>
+
+    <p class="note">
+      Tip: Rename your previous tracker file to <code>fleet_tracker.html</code> in the same repo folder.
+    </p>
+  </div>
+
+  <script>
+    /* ========================================================================
+       EDIT THIS LIST WHENEVER YOU ADD A NEW .HTML FILE TO YOUR GITHUB REPO
+       ======================================================================== */
+    const APPS = [
+      {
+        title: "FleetLog Trip Tracker",
+        file: "fleet_tracker.html",
+        tag: "Offline Storage",
+        desc: "Track vehicle trips, base driver advances, extra expenses, and CSV/JSON backups."
+      },
+      {
+        title: "Daily Tally",
+        file: "daily_tally.html",
+        tag: "Utility",
+        desc: "Replace this entry with your second HTML file name and description."
+      },
+      {
+        title: "Family Tree",
+        file: "family_tree.html",
+        tag: "Calculator",
+        desc: "Add as many objects to this APPS array as you have HTML files in your repo."
+      }
+    ];
+
+    const grid = document.getElementById("appGrid");
+    const searchInput = document.getElementById("searchInput");
+
+    function renderApps(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const filtered = APPS.filter(app =>
+        `${app.title} ${app.tag} ${app.desc} ${app.file}`.toLowerCase().includes(q)
+      );
+
+      if (!filtered.length) {
+        grid.innerHTML = `<p style="color:#64748b;font-size:14px;">No matching HTML files found.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(app => `
+        <a class="app-card" href="./${app.file}">
+          <div>
+            <span class="app-tag">${app.tag}</span>
+            <div class="app-title">${app.title}</div>
+            <div class="app-desc">${app.desc}</div>
+          </div>
+          <div class="app-file">./${app.file} &rarr;</div>
+        </a>
+      `).join("");
+    }
+
+    searchInput.addEventListener("input", (e) => renderApps(e.target.value));
+    renderApps();
+  </script>
+</body>
+</html>
