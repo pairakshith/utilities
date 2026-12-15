@@ -1,15 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="manifest" href="./manifest.json" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
   <title>FleetLog — Offline Trip, Vehicle & Driver Tracker</title>
   <style>
-    /* ==========================================================================
-       1. DESIGN TOKENS & RESET
-       ========================================================================== */
     :root {
       --bg-app: #f1f5f9;
       --bg-surface: #ffffff;
@@ -62,9 +58,6 @@
       font-size: inherit;
     }
 
-    /* ==========================================================================
-       2. LAYOUT & HEADER
-       ========================================================================== */
     .app-shell {
       max-width: 520px;
       margin: 0 auto;
@@ -133,6 +126,10 @@
       display: inline-block;
     }
 
+    .offline-dot.is-offline {
+      background: #fbbf24;
+    }
+
     .icon-btn {
       background: rgba(255, 255, 255, 0.1);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -144,14 +141,8 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.15s ease;
     }
 
-    .icon-btn:active {
-      background: rgba(255, 255, 255, 0.2);
-    }
-
-    /* Summary Strip inside Header */
     .summary-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -183,10 +174,9 @@
       text-overflow: ellipsis;
     }
 
-    .summary-val.amber { color: #fbbf24; }
     .summary-val.emerald { color: #34d399; }
+    .summary-val.rose { color: #f87171; }
 
-    /* Main View Tabs (Trips vs Drivers) */
     .view-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -205,7 +195,6 @@
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
 
     .view-tab-btn.active {
@@ -214,9 +203,6 @@
       box-shadow: var(--shadow-sm);
     }
 
-    /* ==========================================================================
-       3. FILTER CHIPS & SEARCH BAR
-       ========================================================================== */
     .main-content {
       padding: 14px 16px;
     }
@@ -226,7 +212,7 @@
       gap: 8px;
       overflow-x: auto;
       padding-bottom: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       scrollbar-width: none;
     }
 
@@ -244,7 +230,6 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
 
     .chip.active {
@@ -274,9 +259,6 @@
       border-color: var(--primary);
     }
 
-    /* ==========================================================================
-       4. TRIP CARDS & DRIVER SUMMARY CARDS
-       ========================================================================== */
     .section-title {
       font-size: 12px;
       font-weight: 700;
@@ -304,6 +286,13 @@
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 10px;
+    }
+
+    .badges-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .driver-avatar-row {
@@ -351,11 +340,29 @@
     .badge-v3 { background: var(--accent-emerald-soft); color: var(--accent-emerald); }
     .badge-v4 { background: var(--accent-amber-soft); color: var(--accent-amber); }
 
+    .badge-paid {
+      background: var(--accent-emerald-soft);
+      color: var(--accent-emerald);
+      border: 1px solid #a7f3d0;
+    }
+
+    .badge-partial {
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+      border: 1px solid #fde68a;
+    }
+
+    .badge-pending {
+      background: var(--accent-rose-soft);
+      color: var(--accent-rose);
+      border: 1px solid #fecaca;
+    }
+
     .trip-route {
       font-size: 15px;
       font-weight: 700;
       color: var(--text-primary);
-      margin-top: 5px;
+      margin-top: 6px;
     }
 
     .trip-meta {
@@ -366,6 +373,7 @@
 
     .trip-total {
       text-align: right;
+      flex-shrink: 0;
     }
 
     .trip-total-label {
@@ -383,7 +391,7 @@
 
     .money-breakdown {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       background: var(--bg-subtle);
       border: 1px solid var(--border);
@@ -408,27 +416,30 @@
       color: var(--text-primary);
     }
 
-    .money-item strong.extra-val {
-      color: var(--accent-amber);
-    }
+    .money-item strong.extra-val { color: var(--accent-amber); }
+    .money-item strong.paid-val { color: var(--accent-emerald); }
+    .money-item strong.pending-val { color: var(--accent-rose); }
+    .money-item strong.total-val { color: var(--text-primary); }
 
-    .money-item strong.total-val {
-      color: var(--accent-emerald);
-    }
-
-    .extras-list {
+    .extras-list, .driver-trips-drawer {
       border-top: 1px dashed var(--border-strong);
       padding-top: 8px;
       margin-bottom: 10px;
     }
 
-    .extra-row {
+    .extra-row, .driver-trip-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 12px;
-      padding: 3px 0;
+      padding: 5px 0;
       color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .extra-row:last-child, .driver-trip-item:last-child {
+      border-bottom: none;
     }
 
     .extra-row strong {
@@ -462,6 +473,12 @@
       color: var(--primary);
     }
 
+    .btn-sm.emerald {
+      background: var(--accent-emerald-soft);
+      border-color: #a7f3d0;
+      color: var(--accent-emerald);
+    }
+
     .btn-sm.amber {
       background: var(--accent-amber-soft);
       border-color: #fde68a;
@@ -489,9 +506,6 @@
       margin-bottom: 6px;
     }
 
-    /* ==========================================================================
-       5. FLOATING ACTION BUTTON & MODALS
-       ========================================================================== */
     .fab {
       position: fixed;
       bottom: 20px;
@@ -540,12 +554,6 @@
       max-height: 90vh;
       overflow-y: auto;
       box-shadow: var(--shadow-lg);
-      animation: slideUp 0.2s ease-out;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(20px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
     }
 
     .modal-header {
@@ -619,6 +627,19 @@
       margin-top: 6px;
     }
 
+    .btn-emerald {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--accent-emerald);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
     .btn-secondary {
       width: 100%;
       padding: 10px 12px;
@@ -632,9 +653,6 @@
       text-align: center;
     }
 
-    /* ==========================================================================
-       6. SETTINGS & VEHICLE EDITOR CARDS
-       ========================================================================== */
     .settings-section {
       background: var(--bg-subtle);
       border: 1px solid var(--border);
@@ -702,14 +720,16 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- HEADER -->
     <header class="app-header">
       <div class="header-top">
         <div class="brand">
           <div class="brand-icon">FL</div>
           <div>
             <div class="brand-title" id="headerAppTitle">FleetLog</div>
-            <div class="brand-sub"><span class="offline-dot"></span> Offline Storage Ready</div>
+            <div class="brand-sub">
+              <span class="offline-dot" id="networkDot"></span>
+              <span id="networkStatusText">Offline Storage Ready</span>
+            </div>
           </div>
         </div>
         <button class="icon-btn" id="openSettingsBtn" title="Defaults, Vehicles & Backup" aria-label="Settings">
@@ -722,32 +742,34 @@
 
       <div class="summary-grid">
         <div class="summary-box">
-          <div class="summary-label">Base Given</div>
-          <div class="summary-val" id="sumBase">₹0</div>
+          <div class="summary-label">Total Given</div>
+          <div class="summary-val" id="sumTotal">₹0</div>
         </div>
         <div class="summary-box">
-          <div class="summary-label">Extra Given</div>
-          <div class="summary-val amber" id="sumExtra">₹0</div>
+          <div class="summary-label">Paid</div>
+          <div class="summary-val emerald" id="sumPaid">₹0</div>
         </div>
         <div class="summary-box">
-          <div class="summary-label">Total Out</div>
-          <div class="summary-val emerald" id="sumTotal">₹0</div>
+          <div class="summary-label">Pending</div>
+          <div class="summary-val rose" id="sumPending">₹0</div>
         </div>
       </div>
 
-      <!-- View Switcher: Trips vs Drivers -->
       <div class="view-tabs" role="tablist">
         <button type="button" class="view-tab-btn active" id="tabTripsBtn" data-view="TRIPS">Trip Logs</button>
         <button type="button" class="view-tab-btn" id="tabDriversBtn" data-view="DRIVERS">Drivers</button>
       </div>
     </header>
 
-    <!-- MAIN CONTENT -->
     <main class="main-content">
-      <!-- Dynamic Vehicle Filter Chips -->
       <div class="filter-scroll" id="vehicleChips"></div>
 
-      <!-- Search & Date Filter -->
+      <div class="filter-scroll" id="paidFilterChips">
+        <button type="button" class="chip active" data-paid-filter="ALL">All Status</button>
+        <button type="button" class="chip" data-paid-filter="UNPAID">Unpaid / Partial</button>
+        <button type="button" class="chip" data-paid-filter="PAID">Paid</button>
+      </div>
+
       <div class="controls-row">
         <input type="text" id="searchInput" class="search-input" placeholder="Search driver, route, note..." />
         <input type="date" id="dateFilter" class="date-filter" title="Filter by date" />
@@ -758,12 +780,10 @@
         <button type="button" id="clearFiltersBtn" style="background:none;border:none;color:var(--primary);font-size:12px;font-weight:600;cursor:pointer;display:none;">Reset Filters</button>
       </div>
 
-      <!-- Primary List Container (renders either Trips or Driver Summaries) -->
       <div id="mainListContainer"></div>
     </main>
 
-    <!-- NEW TRIP FAB -->
-    <button class="fab" id="openNewTripBtn">
+    <button type="button" class="fab" id="openNewTripBtn">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -772,14 +792,12 @@
     </button>
   </div>
 
-  <!-- ========================================================================
-       MODAL 1: NEW / EDIT TRIP
-       ======================================================================== -->
+  <!-- MODAL 1: NEW / EDIT TRIP -->
   <div class="modal-backdrop" id="tripModal">
     <div class="modal-sheet">
       <div class="modal-header">
         <h2 class="modal-title" id="tripModalTitle">Record New Trip</h2>
-        <button class="close-btn" data-close="tripModal">&times;</button>
+        <button type="button" class="close-btn" data-close="tripModal">&times;</button>
       </div>
       <form id="tripForm">
         <input type="hidden" id="editTripId" />
@@ -807,9 +825,15 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="tripRoute">Trip Route / Purpose *</label>
-          <input type="text" id="tripRoute" class="form-control" placeholder="e.g., Kalasa to Chikmagalur" required />
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="tripRoute">Trip Route / Purpose *</label>
+            <input type="text" id="tripRoute" class="form-control" placeholder="e.g., Kalasa to Chikmagalur" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tripPaidAmount">Paid Amount (Optional)</label>
+            <input type="number" id="tripPaidAmount" class="form-control" min="0" step="any" placeholder="0" />
+          </div>
         </div>
 
         <div id="initialExtraSection" class="settings-section" style="margin-top:8px;">
@@ -831,14 +855,12 @@
     </div>
   </div>
 
-  <!-- ========================================================================
-       MODAL 2: ADD EXTRA EXPENSE TO EXISTING TRIP
-       ======================================================================== -->
+  <!-- MODAL 2: ADD EXTRA EXPENSE -->
   <div class="modal-backdrop" id="extraModal">
     <div class="modal-sheet">
       <div class="modal-header">
         <h2 class="modal-title">Add Extra Amount</h2>
-        <button class="close-btn" data-close="extraModal">&times;</button>
+        <button type="button" class="close-btn" data-close="extraModal">&times;</button>
       </div>
       <form id="extraForm">
         <input type="hidden" id="extraTripId" />
@@ -858,18 +880,35 @@
     </div>
   </div>
 
-  <!-- ========================================================================
-       MODAL 3: DEFAULTS, VEHICLES & BACKUP SETTINGS
-       ======================================================================== -->
+  <!-- MODAL 3: UPDATE / MARK PAID AMOUNT -->
+  <div class="modal-backdrop" id="paidModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">Track Paid Amount</h2>
+        <button type="button" class="close-btn" data-close="paidModal">&times;</button>
+      </div>
+      <form id="paidForm">
+        <input type="hidden" id="paidTripId" />
+        <p id="paidTripSummary" style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;"></p>
+        <div class="form-group">
+          <label class="form-label" for="paidAmountInput">Amount Paid So Far</label>
+          <input type="number" id="paidAmountInput" class="form-control" min="0" step="any" placeholder="0" required />
+        </div>
+        <button type="submit" class="btn-primary">Save Paid Amount</button>
+        <button type="button" class="btn-emerald" id="modalMarkFullPaidBtn">Mark Full Amount as Paid</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: SETTINGS & BACKUP -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h2 class="modal-title">Defaults, Vehicles & Backup</h2>
-        <button class="close-btn" data-close="settingsModal">&times;</button>
+        <h2 class="modal-title">Defaults, Vehicles &amp; Backup</h2>
+        <button type="button" class="close-btn" data-close="settingsModal">&times;</button>
       </div>
 
       <form id="settingsForm">
-        <!-- General Defaults -->
         <div class="settings-section">
           <div class="settings-section-title">General App Defaults</div>
           <div class="form-row">
@@ -901,7 +940,6 @@
           </div>
         </div>
 
-        <!-- Fleet Size & Vehicle Setup -->
         <div class="settings-section">
           <div class="settings-section-title">
             <span>Fleet Vehicles</span>
@@ -916,12 +954,11 @@
           <div id="vehicleConfigList"></div>
         </div>
 
-        <button type="submit" class="btn-primary">Save Defaults & Vehicles</button>
+        <button type="submit" class="btn-primary">Save Defaults &amp; Vehicles</button>
       </form>
 
-      <!-- Backup & Sharing -->
       <div class="settings-section" style="margin-top:16px;margin-bottom:0;">
-        <div class="settings-section-title">Export, Share & Backup</div>
+        <div class="settings-section-title">Export, Share &amp; Backup</div>
         <div class="backup-grid">
           <button type="button" class="btn-secondary" id="exportCsvBtn">Export CSV (Excel)</button>
           <button type="button" class="btn-secondary" id="shareTextBtn">Copy / Share Report</button>
@@ -938,10 +975,8 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    /* ========================================================================
-       1. LOCAL STORAGE & DEFAULT STATE CONTROLLER
-       ======================================================================== */
-    const STORAGE_KEY = "fleetlog_offline_v2";
+    const STORAGE_KEY = "fleetlog_offline_v3";
+    const LEGACY_KEYS = ["fleetlog_offline_v2", "fleetlog_offline_v1"];
 
     const DEFAULT_STATE = {
       settings: {
@@ -960,32 +995,73 @@
 
     const Store = {
       state: null,
+      memoryFallback: null,
+
+      uid(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      },
 
       init() {
+        let raw = null;
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
+          raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            for (const k of LEGACY_KEYS) {
+              raw = localStorage.getItem(k);
+              if (raw) break;
+            }
+          }
+        } catch (e) {
+          raw = this.memoryFallback;
+        }
+
+        if (raw) {
+          try {
             const parsed = JSON.parse(raw);
             this.state = {
               settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
-              vehicles: Array.isArray(parsed.vehicles) && parsed.vehicles.length ? parsed.vehicles : DEFAULT_STATE.vehicles,
+              vehicles: Array.isArray(parsed.vehicles) && parsed.vehicles.length ? parsed.vehicles : JSON.parse(JSON.stringify(DEFAULT_STATE.vehicles)),
               trips: Array.isArray(parsed.trips) ? parsed.trips : []
             };
-          } else {
-            this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
             this.save();
+            return;
+          } catch (e) {
+            // Fall through to default state
           }
-        } catch (e) {
-          this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
         }
+
+        this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        this.save();
       },
 
       save() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        const serialized = JSON.stringify(this.state);
+        this.memoryFallback = serialized;
+        try {
+          localStorage.setItem(STORAGE_KEY, serialized);
+        } catch (e) {
+          UI.showToast("Saved in session memory (storage restricted)");
+        }
       },
 
       getVehicle(id) {
         return this.state.vehicles.find(v => v.id === id) || { id, name: "Unknown Vehicle", plate: "", defaultDriver: "" };
+      },
+
+      getTripTotals(trip) {
+        const base = Number(trip.baseAmount) || 0;
+        const extras = Array.isArray(trip.extras) ? trip.extras : [];
+        const extraSum = extras.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+        const total = base + extraSum;
+        const paid = Math.max(0, Number(trip.paidAmount) || 0);
+        const pending = Math.max(0, total - paid);
+        let status = "PENDING";
+        if (total <= 0 || paid >= total) {
+          status = "PAID";
+        } else if (paid > 0) {
+          status = "PARTIAL";
+        }
+        return { base, extraSum, total, paid, pending, status };
       },
 
       getKnownDriverNames() {
@@ -1020,24 +1096,45 @@
       addExtraToTrip(tripId, extraObj) {
         const trip = this.state.trips.find(t => t.id === tripId);
         if (trip) {
-          trip.extras = trip.extras || [];
+          trip.extras = Array.isArray(trip.extras) ? trip.extras : [];
           trip.extras.push(extraObj);
+          this.save();
+        }
+      },
+
+      setTripPaidAmount(tripId, paidAmount) {
+        const trip = this.state.trips.find(t => t.id === tripId);
+        if (trip) {
+          trip.paidAmount = Math.max(0, Number(paidAmount) || 0);
           this.save();
         }
       }
     };
 
-    /* ========================================================================
-       2. UI CONTROLLER & RENDERING
-       ======================================================================== */
     const UI = {
-      activeView: "TRIPS", // "TRIPS" or "DRIVERS"
+      activeView: "TRIPS",
       selectedVehicleFilter: "ALL",
+      selectedPaidFilter: "ALL",
+      expandedDrivers: new Set(),
 
       init() {
         Store.init();
+        this.updateNetworkBadge();
         this.bindEvents();
         this.renderAll();
+      },
+
+      updateNetworkBadge() {
+        const online = typeof navigator !== "undefined" ? navigator.onLine : true;
+        const dot = document.getElementById("networkDot");
+        const txt = document.getElementById("networkStatusText");
+        if (online) {
+          dot.classList.remove("is-offline");
+          txt.textContent = "Offline Storage Ready";
+        } else {
+          dot.classList.add("is-offline");
+          txt.textContent = "Offline Mode · Local Save";
+        }
       },
 
       formatMoney(num) {
@@ -1082,6 +1179,13 @@
           if (this.selectedVehicleFilter !== "ALL" && trip.vehicleId !== this.selectedVehicleFilter) {
             return false;
           }
+          const totals = Store.getTripTotals(trip);
+          if (this.selectedPaidFilter === "PAID" && totals.status !== "PAID") {
+            return false;
+          }
+          if (this.selectedPaidFilter === "UNPAID" && totals.status === "PAID") {
+            return false;
+          }
           if (dateVal && trip.date !== dateVal) {
             return false;
           }
@@ -1113,7 +1217,7 @@
         }
 
         container.innerHTML = chips.map(c => `
-          <button type="button" class="chip ${this.selectedVehicleFilter === c.id ? "active" : ""}" data-veh-filter="${c.id}">
+          <button type="button" class="chip ${this.selectedVehicleFilter === c.id ? "active" : ""}" data-veh-filter="${this.escapeHTML(c.id)}">
             ${this.escapeHTML(c.label)}
           </button>
         `).join("");
@@ -1121,20 +1225,26 @@
 
       renderMainContent() {
         const filtered = this.getFilteredTrips();
-        let totalBase = 0;
-        let totalExtra = 0;
+        let totalOut = 0;
+        let totalPaid = 0;
+        let totalPending = 0;
 
         filtered.forEach(t => {
-          totalBase += Number(t.baseAmount) || 0;
-          const extrasSum = (t.extras || []).reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
-          totalExtra += extrasSum;
+          const totals = Store.getTripTotals(t);
+          totalOut += totals.total;
+          totalPaid += Math.min(totals.paid, totals.total);
+          totalPending += totals.pending;
         });
 
-        document.getElementById("sumBase").textContent = this.formatMoney(totalBase);
-        document.getElementById("sumExtra").textContent = this.formatMoney(totalExtra);
-        document.getElementById("sumTotal").textContent = this.formatMoney(totalBase + totalExtra);
+        document.getElementById("sumTotal").textContent = this.formatMoney(totalOut);
+        document.getElementById("sumPaid").textContent = this.formatMoney(totalPaid);
+        document.getElementById("sumPending").textContent = this.formatMoney(totalPending);
 
-        const hasFilter = this.selectedVehicleFilter !== "ALL" || document.getElementById("searchInput").value.trim() !== "" || document.getElementById("dateFilter").value !== "";
+        const hasFilter =
+          this.selectedVehicleFilter !== "ALL" ||
+          this.selectedPaidFilter !== "ALL" ||
+          document.getElementById("searchInput").value.trim() !== "" ||
+          document.getElementById("dateFilter").value !== "";
         document.getElementById("clearFiltersBtn").style.display = hasFilter ? "inline" : "none";
 
         if (this.activeView === "DRIVERS") {
@@ -1162,10 +1272,15 @@
           const veh = Store.getVehicle(trip.vehicleId);
           const vIndex = Store.state.vehicles.findIndex(v => v.id === trip.vehicleId);
           const badgeClass = `badge-v${(vIndex % 4) + 1}`;
-          const base = Number(trip.baseAmount) || 0;
+          const { base, extraSum, total, paid, pending, status } = Store.getTripTotals(trip);
           const extras = trip.extras || [];
-          const extraSum = extras.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-          const grandTotal = base + extraSum;
+
+          let statusBadge = `<span class="badge badge-pending">Pending</span>`;
+          if (status === "PAID") {
+            statusBadge = `<span class="badge badge-paid">Paid</span>`;
+          } else if (status === "PARTIAL") {
+            statusBadge = `<span class="badge badge-partial">Partial</span>`;
+          }
 
           const extrasHtml = extras.length ? `
             <div class="extras-list">
@@ -1178,17 +1293,24 @@
             </div>
           ` : "";
 
+          const paidActionBtn = status === "PAID"
+            ? `<button type="button" class="btn-sm" data-unmark-paid="${this.escapeHTML(trip.id)}">Unmark Paid</button>`
+            : `<button type="button" class="btn-sm emerald" data-mark-paid="${this.escapeHTML(trip.id)}">Mark as Paid</button>`;
+
           return `
             <article class="trip-card">
               <div class="trip-card-top">
                 <div>
-                  <span class="badge ${badgeClass}">${this.escapeHTML(veh.name)}${veh.plate ? " · " + this.escapeHTML(veh.plate) : ""}</span>
+                  <div class="badges-row">
+                    <span class="badge ${badgeClass}">${this.escapeHTML(veh.name)}${veh.plate ? " · " + this.escapeHTML(veh.plate) : ""}</span>
+                    ${statusBadge}
+                  </div>
                   <div class="trip-route">${this.escapeHTML(trip.route)}</div>
                   <div class="trip-meta">Driver: <strong>${this.escapeHTML(trip.driver)}</strong> · ${this.escapeHTML(trip.date)}</div>
                 </div>
                 <div class="trip-total">
                   <div class="trip-total-label">Total Given</div>
-                  <div class="trip-total-amount">${this.formatMoney(grandTotal)}</div>
+                  <div class="trip-total-amount">${this.formatMoney(total)}</div>
                 </div>
               </div>
 
@@ -1201,14 +1323,24 @@
                   <span>Extra Given (${extras.length})</span>
                   <strong class="extra-val">${this.formatMoney(extraSum)}</strong>
                 </div>
+                <div class="money-item">
+                  <span>Paid Amount</span>
+                  <strong class="paid-val">${this.formatMoney(paid)}</strong>
+                </div>
+                <div class="money-item">
+                  <span>Pending Due</span>
+                  <strong class="pending-val">${this.formatMoney(pending)}</strong>
+                </div>
               </div>
 
               ${extrasHtml}
 
               <div class="trip-actions">
-                <button type="button" class="btn-sm amber" data-add-extra="${trip.id}">+ Add Extra</button>
-                <button type="button" class="btn-sm" data-edit-trip="${trip.id}">Edit</button>
-                <button type="button" class="btn-sm danger" data-del-trip="${trip.id}">Delete</button>
+                ${paidActionBtn}
+                <button type="button" class="btn-sm primary" data-set-paid="${this.escapeHTML(trip.id)}">Paid Amt</button>
+                <button type="button" class="btn-sm amber" data-add-extra="${this.escapeHTML(trip.id)}">+ Add Extra</button>
+                <button type="button" class="btn-sm" data-edit-trip="${this.escapeHTML(trip.id)}">Edit</button>
+                <button type="button" class="btn-sm danger" data-del-trip="${this.escapeHTML(trip.id)}">Delete</button>
               </div>
             </article>
           `;
@@ -1216,31 +1348,33 @@
       },
 
       renderDriversView(filtered) {
-        // Group filtered trips by normalized driver name
         const driverMap = new Map();
 
         filtered.forEach(t => {
           const rawName = (t.driver || "Unassigned").trim();
           const key = rawName.toLowerCase();
+          const totals = Store.getTripTotals(t);
+
           if (!driverMap.has(key)) {
             driverMap.set(key, {
               name: rawName,
               tripCount: 0,
               baseTotal: 0,
               extraTotal: 0,
+              paidTotal: 0,
+              pendingTotal: 0,
               vehicles: new Set(),
-              lastDate: t.date || ""
+              trips: []
             });
           }
           const entry = driverMap.get(key);
           entry.tripCount += 1;
-          entry.baseTotal += Number(t.baseAmount) || 0;
-          entry.extraTotal += (t.extras || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-          const veh = Store.getVehicle(t.vehicleId);
-          entry.vehicles.add(veh.name);
-          if (t.date && t.date > entry.lastDate) {
-            entry.lastDate = t.date;
-          }
+          entry.baseTotal += totals.base;
+          entry.extraTotal += totals.extraSum;
+          entry.paidTotal += totals.paid;
+          entry.pendingTotal += totals.pending;
+          entry.vehicles.add(Store.getVehicle(t.vehicleId).name);
+          entry.trips.push({ trip: t, totals });
         });
 
         const drivers = Array.from(driverMap.values()).sort((a, b) => (b.baseTotal + b.extraTotal) - (a.baseTotal + a.extraTotal));
@@ -1251,7 +1385,7 @@
           listEl.innerHTML = `
             <div class="empty-state">
               <h3>No driver records yet</h3>
-              <p style="font-size:13px;">Once you record trips for your drivers, each driver's total base, extra expenses, and trip count will appear here.</p>
+              <p style="font-size:13px;">Once you record trips for your drivers, each driver's paid amount and pending balance will appear here.</p>
             </div>
           `;
           return;
@@ -1261,6 +1395,26 @@
           const grandTotal = d.baseTotal + d.extraTotal;
           const initials = d.name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase() || "DR";
           const vehList = Array.from(d.vehicles).join(", ");
+          const key = d.name.toLowerCase();
+          const isExpanded = this.expandedDrivers.has(key);
+
+          const drawerHtml = isExpanded ? `
+            <div class="driver-trips-drawer">
+              ${d.trips.map(({ trip, totals }) => `
+                <div class="driver-trip-item">
+                  <div>
+                    <strong>${this.escapeHTML(trip.route)}</strong>
+                    <div style="font-size:11px;color:var(--text-muted);">${this.escapeHTML(trip.date)} · Total ${this.formatMoney(totals.total)}</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="color:var(--accent-emerald);font-weight:700;">Paid: ${this.formatMoney(totals.paid)}</div>
+                    <div style="color:var(--accent-rose);font-size:11px;">Due: ${this.formatMoney(totals.pending)}</div>
+                  </div>
+                  <button type="button" class="btn-sm primary" data-set-paid="${this.escapeHTML(trip.id)}">Paid Amt</button>
+                </div>
+              `).join("")}
+            </div>
+          ` : "";
 
           return `
             <article class="driver-card">
@@ -1273,38 +1427,38 @@
                   </div>
                 </div>
                 <div class="trip-total">
-                  <div class="trip-total-label">Last Trip</div>
-                  <div style="font-size:12px;font-weight:700;color:var(--text-secondary);">${this.escapeHTML(d.lastDate)}</div>
+                  <div class="trip-total-label">Paid Amount</div>
+                  <div class="trip-total-amount" style="color:var(--accent-emerald);">${this.formatMoney(d.paidTotal)}</div>
                 </div>
               </div>
 
               <div class="money-breakdown three-col">
                 <div class="money-item">
-                  <span>Base Given</span>
-                  <strong>${this.formatMoney(d.baseTotal)}</strong>
-                </div>
-                <div class="money-item">
-                  <span>Extra Given</span>
-                  <strong class="extra-val">${this.formatMoney(d.extraTotal)}</strong>
-                </div>
-                <div class="money-item">
-                  <span>Total Out</span>
+                  <span>Total Given</span>
                   <strong class="total-val">${this.formatMoney(grandTotal)}</strong>
+                </div>
+                <div class="money-item">
+                  <span>Paid</span>
+                  <strong class="paid-val">${this.formatMoney(d.paidTotal)}</strong>
+                </div>
+                <div class="money-item">
+                  <span>Pending</span>
+                  <strong class="pending-val">${this.formatMoney(d.pendingTotal)}</strong>
                 </div>
               </div>
 
+              ${drawerHtml}
+
               <div class="trip-actions">
+                <button type="button" class="btn-sm" data-toggle-driver="${this.escapeHTML(key)}">${isExpanded ? "Hide Trips" : "Trip Paid Details"}</button>
                 <button type="button" class="btn-sm" data-share-driver="${this.escapeHTML(d.name)}">Share Summary</button>
-                <button type="button" class="btn-sm primary" data-view-driver-trips="${this.escapeHTML(d.name)}">View Trips &rarr;</button>
+                <button type="button" class="btn-sm primary" data-view-driver-trips="${this.escapeHTML(d.name)}">All Trips &rarr;</button>
               </div>
             </article>
           `;
         }).join("");
       },
 
-      /* ======================================================================
-         3. MODAL FORMS & SETTINGS BUILDERS
-         ====================================================================== */
       populateDriverDatalist() {
         const datalist = document.getElementById("driverSuggestions");
         const drivers = Store.getKnownDriverNames();
@@ -1319,7 +1473,7 @@
 
         const vehSelect = document.getElementById("tripVehicle");
         vehSelect.innerHTML = Store.state.vehicles.map(v =>
-          `<option value="${v.id}">${this.escapeHTML(v.name)}${v.plate ? " (" + this.escapeHTML(v.plate) + ")" : ""}</option>`
+          `<option value="${this.escapeHTML(v.id)}">${this.escapeHTML(v.name)}${v.plate ? " (" + this.escapeHTML(v.plate) + ")" : ""}</option>`
         ).join("");
 
         const defaultVehId = this.selectedVehicleFilter !== "ALL"
@@ -1333,10 +1487,12 @@
         document.getElementById("tripDriver").value = selectedVeh.defaultDriver || (this.activeView === "DRIVERS" && searchText ? searchText : "");
         document.getElementById("tripBaseAmount").value = Store.state.settings.defaultBaseAmount || "";
         document.getElementById("tripRoute").value = "";
+        document.getElementById("tripPaidAmount").value = "";
         document.getElementById("initExtraAmount").value = "";
         document.getElementById("initExtraReason").value = Store.state.settings.defaultExtraReason || "";
 
         this.openModal("tripModal");
+        document.getElementById("tripRoute").focus();
       },
 
       openEditTripModal(tripId) {
@@ -1350,7 +1506,7 @@
 
         const vehSelect = document.getElementById("tripVehicle");
         vehSelect.innerHTML = Store.state.vehicles.map(v =>
-          `<option value="${v.id}">${this.escapeHTML(v.name)}${v.plate ? " (" + this.escapeHTML(v.plate) + ")" : ""}</option>`
+          `<option value="${this.escapeHTML(v.id)}">${this.escapeHTML(v.name)}${v.plate ? " (" + this.escapeHTML(v.plate) + ")" : ""}</option>`
         ).join("");
         vehSelect.value = trip.vehicleId;
 
@@ -1358,6 +1514,7 @@
         document.getElementById("tripDriver").value = trip.driver;
         document.getElementById("tripBaseAmount").value = trip.baseAmount;
         document.getElementById("tripRoute").value = trip.route;
+        document.getElementById("tripPaidAmount").value = trip.paidAmount || 0;
 
         this.openModal("tripModal");
       },
@@ -1371,6 +1528,19 @@
         document.getElementById("extraAmountInput").value = "";
         document.getElementById("extraReasonInput").value = Store.state.settings.defaultExtraReason || "";
         this.openModal("extraModal");
+      },
+
+      openPaidModal(tripId) {
+        const trip = Store.state.trips.find(t => t.id === tripId);
+        if (!trip) return;
+        const veh = Store.getVehicle(trip.vehicleId);
+        const totals = Store.getTripTotals(trip);
+
+        document.getElementById("paidTripId").value = trip.id;
+        document.getElementById("paidTripSummary").textContent =
+          `${veh.name} · ${trip.driver} (${trip.route}) — Total: ${this.formatMoney(totals.total)}, Paid: ${this.formatMoney(totals.paid)}, Pending: ${this.formatMoney(totals.pending)}`;
+        document.getElementById("paidAmountInput").value = totals.paid;
+        this.openModal("paidModal");
       },
 
       openSettingsModal() {
@@ -1390,11 +1560,11 @@
         const defaultVehId = Store.state.settings.defaultVehicleId || (vehiclesList[0] && vehiclesList[0].id);
 
         container.innerHTML = vehiclesList.map((v, idx) => `
-          <div class="vehicle-config-card" data-veh-idx="${idx}" data-veh-id="${v.id}">
+          <div class="vehicle-config-card" data-veh-idx="${idx}" data-veh-id="${this.escapeHTML(v.id)}">
             <div class="vehicle-config-header">
               <span>Vehicle #${idx + 1}</span>
               <label style="font-weight:600;color:var(--text-secondary);display:flex;align-items:center;gap:4px;cursor:pointer;">
-                <input type="radio" name="defaultVehRadio" value="${v.id}" ${v.id === defaultVehId ? "checked" : ""} />
+                <input type="radio" name="defaultVehRadio" value="${this.escapeHTML(v.id)}" ${v.id === defaultVehId ? "checked" : ""} />
                 Default
               </label>
             </div>
@@ -1417,7 +1587,7 @@
             updated.push(currentInputs[i]);
           } else {
             updated.push({
-              id: `v${i + 1}_${Date.now().toString(36).slice(-3)}`,
+              id: Store.uid(`v${i + 1}`),
               name: `Vehicle ${i + 1}`,
               plate: "",
               defaultDriver: ""
@@ -1437,23 +1607,25 @@
         }));
       },
 
-      /* ======================================================================
-         4. EXPORT & SHARING HELPERS
-         ====================================================================== */
       exportCSV() {
         if (!Store.state.trips.length) {
           this.showToast("No trips to export");
           return;
         }
-        const headers = ["Date", "Vehicle", "Plate", "Driver", "Route", "Base Amount", "Extra Amount", "Total Amount", "Extra Details"];
+        const headers = [
+          "Date", "Vehicle", "Plate", "Driver", "Route",
+          "Base Amount", "Extra Amount", "Total Amount",
+          "Paid Amount", "Pending Amount", "Payment Status", "Extra Details"
+        ];
         const rows = Store.state.trips.map(t => {
           const v = Store.getVehicle(t.vehicleId);
-          const base = Number(t.baseAmount) || 0;
-          const extras = t.extras || [];
-          const extraSum = extras.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-          const extraNotes = extras.map(e => `${e.reason}: ${e.amount}`).join(" | ");
-          return [t.date, v.name, v.plate, t.driver, t.route, base, extraSum, base + extraSum, extraNotes]
-            .map(val => `"${String(val ?? "").replace(/"/g, '""')}"`).join(",");
+          const totals = Store.getTripTotals(t);
+          const extraNotes = (t.extras || []).map(e => `${e.reason}: ${e.amount}`).join(" | ");
+          return [
+            t.date, v.name, v.plate, t.driver, t.route,
+            totals.base, totals.extraSum, totals.total,
+            totals.paid, totals.pending, totals.status, extraNotes
+          ].map(val => `"${String(val ?? "").replace(/"/g, '""')}"`).join(",");
         });
 
         const csv = [headers.join(","), ...rows].join("\n");
@@ -1472,20 +1644,23 @@
           this.showToast("No trips to share");
           return;
         }
-        let baseTotal = 0;
-        let extraTotal = 0;
+        let grandTotal = 0;
+        let paidTotal = 0;
+        let pendingTotal = 0;
         const lines = [`*${titleText}*`];
 
         tripsToShare.forEach(t => {
           const v = Store.getVehicle(t.vehicleId);
-          const b = Number(t.baseAmount) || 0;
-          const ex = (t.extras || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-          baseTotal += b;
-          extraTotal += ex;
-          lines.push(`• ${t.date} | ${v.name} (${t.driver}) | ${t.route} → Base: ${this.formatMoney(b)}, Extra: ${this.formatMoney(ex)}, Total: ${this.formatMoney(b + ex)}`);
+          const totals = Store.getTripTotals(t);
+          grandTotal += totals.total;
+          paidTotal += totals.paid;
+          pendingTotal += totals.pending;
+          lines.push(
+            `• ${t.date} | ${v.name} (${t.driver}) | ${t.route} → Total: ${this.formatMoney(totals.total)}, Paid: ${this.formatMoney(totals.paid)}, Pending: ${this.formatMoney(totals.pending)} [${totals.status}]`
+          );
         });
 
-        lines.push(`\n*Summary:* Base ${this.formatMoney(baseTotal)} + Extra ${this.formatMoney(extraTotal)} = *${this.formatMoney(baseTotal + extraTotal)}*`);
+        lines.push(`\n*Summary:* Total ${this.formatMoney(grandTotal)} | Paid ${this.formatMoney(paidTotal)} | Pending *${this.formatMoney(pendingTotal)}*`);
         const text = lines.join("\n");
 
         if (navigator.share) {
@@ -1515,16 +1690,14 @@
           .replace(/"/g, "&quot;");
       },
 
-      /* ======================================================================
-         5. EVENT BINDINGS
-         ====================================================================== */
       bindEvents() {
-        // View Switcher Tabs (Trip Logs vs Drivers)
+        window.addEventListener("online", () => this.updateNetworkBadge());
+        window.addEventListener("offline", () => this.updateNetworkBadge());
+
         document.querySelectorAll(".view-tab-btn").forEach(btn => {
           btn.addEventListener("click", () => this.setView(btn.getAttribute("data-view")));
         });
 
-        // Vehicle filter chips
         document.getElementById("vehicleChips").addEventListener("click", (e) => {
           const btn = e.target.closest("[data-veh-filter]");
           if (!btn) return;
@@ -1532,21 +1705,32 @@
           this.renderAll();
         });
 
-        // Search & Date filter
+        document.getElementById("paidFilterChips").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-paid-filter]");
+          if (!btn) return;
+          this.selectedPaidFilter = btn.getAttribute("data-paid-filter");
+          document.querySelectorAll("#paidFilterChips .chip").forEach(c => {
+            c.classList.toggle("active", c.getAttribute("data-paid-filter") === this.selectedPaidFilter);
+          });
+          this.renderMainContent();
+        });
+
         document.getElementById("searchInput").addEventListener("input", () => this.renderMainContent());
         document.getElementById("dateFilter").addEventListener("change", () => this.renderMainContent());
         document.getElementById("clearFiltersBtn").addEventListener("click", () => {
           this.selectedVehicleFilter = "ALL";
+          this.selectedPaidFilter = "ALL";
+          document.querySelectorAll("#paidFilterChips .chip").forEach(c => {
+            c.classList.toggle("active", c.getAttribute("data-paid-filter") === "ALL");
+          });
           document.getElementById("searchInput").value = "";
           document.getElementById("dateFilter").value = "";
           this.renderAll();
         });
 
-        // Open Modals
         document.getElementById("openNewTripBtn").addEventListener("click", () => this.openNewTripModal());
         document.getElementById("openSettingsBtn").addEventListener("click", () => this.openSettingsModal());
 
-        // Close Modals
         document.querySelectorAll("[data-close]").forEach(btn => {
           btn.addEventListener("click", () => this.closeModal(btn.getAttribute("data-close")));
         });
@@ -1556,7 +1740,6 @@
           });
         });
 
-        // Auto-fill default driver when switching vehicle in New Trip modal
         document.getElementById("tripVehicle").addEventListener("change", (e) => {
           if (document.getElementById("editTripId").value) return;
           const veh = Store.getVehicle(e.target.value);
@@ -1565,46 +1748,85 @@
           }
         });
 
-        // Submit New / Edit Trip
         document.getElementById("tripForm").addEventListener("submit", (e) => {
           e.preventDefault();
           const editId = document.getElementById("editTripId").value;
-          const vehicleId = document.getElementById("tripVehicle").value;
-          const date = document.getElementById("tripDate").value;
-          const driver = document.getElementById("tripDriver").value.trim();
+          const vehicleId = document.getElementById("tripVehicle").value || (Store.state.vehicles[0] && Store.state.vehicles[0].id) || "v1";
+          const date = document.getElementById("tripDate").value || this.todayISO();
+          const driver = document.getElementById("tripDriver").value.trim() || "Driver";
           const baseAmount = parseFloat(document.getElementById("tripBaseAmount").value) || 0;
-          const route = document.getElementById("tripRoute").value.trim();
+          const route = document.getElementById("tripRoute").value.trim() || "Trip";
+          const paidAmount = Math.max(0, parseFloat(document.getElementById("tripPaidAmount").value) || 0);
 
           if (editId) {
             const existing = Store.state.trips.find(t => t.id === editId);
             if (existing) {
-              Store.updateTrip({ ...existing, vehicleId, date, driver, baseAmount, route });
+              Store.updateTrip({ ...existing, vehicleId, date, driver, baseAmount, route, paidAmount });
               this.showToast("Trip updated");
             }
           } else {
             const initExtraAmt = parseFloat(document.getElementById("initExtraAmount").value) || 0;
             const initExtraReason = document.getElementById("initExtraReason").value.trim() || "Extra";
-            const extras = initExtraAmt > 0 ? [{ id: "ex_" + Date.now(), amount: initExtraAmt, reason: initExtraReason }] : [];
+            const extras = initExtraAmt > 0 ? [{ id: Store.uid("ex"), amount: initExtraAmt, reason: initExtraReason }] : [];
 
             Store.addTrip({
-              id: "tr_" + Date.now(),
+              id: Store.uid("tr"),
               vehicleId,
               date,
               driver,
               baseAmount,
               route,
+              paidAmount,
               extras
             });
-            this.showToast("Trip saved offline");
+            this.showToast("Trip saved");
           }
 
           this.closeModal("tripModal");
           this.renderAll();
         });
 
-        // Delegated Actions on Main Container (both Trip Cards and Driver Cards)
         document.getElementById("mainListContainer").addEventListener("click", (e) => {
-          // Trip actions
+          const toggleDriverBtn = e.target.closest("[data-toggle-driver]");
+          if (toggleDriverBtn) {
+            const dKey = toggleDriverBtn.getAttribute("data-toggle-driver");
+            if (this.expandedDrivers.has(dKey)) {
+              this.expandedDrivers.delete(dKey);
+            } else {
+              this.expandedDrivers.add(dKey);
+            }
+            this.renderMainContent();
+            return;
+          }
+
+          const markPaidBtn = e.target.closest("[data-mark-paid]");
+          if (markPaidBtn) {
+            const tripId = markPaidBtn.getAttribute("data-mark-paid");
+            const trip = Store.state.trips.find(t => t.id === tripId);
+            if (trip) {
+              const totals = Store.getTripTotals(trip);
+              Store.setTripPaidAmount(tripId, totals.total);
+              this.renderAll();
+              this.showToast("Marked as paid");
+            }
+            return;
+          }
+
+          const unmarkPaidBtn = e.target.closest("[data-unmark-paid]");
+          if (unmarkPaidBtn) {
+            const tripId = unmarkPaidBtn.getAttribute("data-unmark-paid");
+            Store.setTripPaidAmount(tripId, 0);
+            this.renderAll();
+            this.showToast("Marked as pending");
+            return;
+          }
+
+          const setPaidBtn = e.target.closest("[data-set-paid]");
+          if (setPaidBtn) {
+            this.openPaidModal(setPaidBtn.getAttribute("data-set-paid"));
+            return;
+          }
+
           const extraBtn = e.target.closest("[data-add-extra]");
           if (extraBtn) {
             this.openExtraModal(extraBtn.getAttribute("data-add-extra"));
@@ -1617,15 +1839,12 @@
           }
           const delBtn = e.target.closest("[data-del-trip]");
           if (delBtn) {
-            if (confirm("Delete this trip record?")) {
-              Store.deleteTrip(delBtn.getAttribute("data-del-trip"));
-              this.renderAll();
-              this.showToast("Trip deleted");
-            }
+            Store.deleteTrip(delBtn.getAttribute("data-del-trip"));
+            this.renderAll();
+            this.showToast("Trip deleted");
             return;
           }
 
-          // Driver actions
           const viewDriverBtn = e.target.closest("[data-view-driver-trips]");
           if (viewDriverBtn) {
             const driverName = viewDriverBtn.getAttribute("data-view-driver-trips");
@@ -1643,26 +1862,45 @@
           }
         });
 
-        // Submit Add Extra Modal
         document.getElementById("extraForm").addEventListener("submit", (e) => {
           e.preventDefault();
           const tripId = document.getElementById("extraTripId").value;
           const amount = parseFloat(document.getElementById("extraAmountInput").value) || 0;
           const reason = document.getElementById("extraReasonInput").value.trim() || "Extra";
           if (amount > 0) {
-            Store.addExtraToTrip(tripId, { id: "ex_" + Date.now(), amount, reason });
+            Store.addExtraToTrip(tripId, { id: Store.uid("ex"), amount, reason });
             this.closeModal("extraModal");
             this.renderAll();
             this.showToast("Extra expense added");
           }
         });
 
-        // Dynamic Vehicle Count Input in Settings
+        document.getElementById("paidForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const tripId = document.getElementById("paidTripId").value;
+          const paidAmt = Math.max(0, parseFloat(document.getElementById("paidAmountInput").value) || 0);
+          Store.setTripPaidAmount(tripId, paidAmt);
+          this.closeModal("paidModal");
+          this.renderAll();
+          this.showToast("Paid amount updated");
+        });
+
+        document.getElementById("modalMarkFullPaidBtn").addEventListener("click", () => {
+          const tripId = document.getElementById("paidTripId").value;
+          const trip = Store.state.trips.find(t => t.id === tripId);
+          if (trip) {
+            const totals = Store.getTripTotals(trip);
+            Store.setTripPaidAmount(tripId, totals.total);
+            this.closeModal("paidModal");
+            this.renderAll();
+            this.showToast("Marked full amount as paid");
+          }
+        });
+
         document.getElementById("cfgVehicleCount").addEventListener("change", (e) => {
           this.handleVehicleCountChange(e.target.value);
         });
 
-        // Save Settings & Defaults
         document.getElementById("settingsForm").addEventListener("submit", (e) => {
           e.preventDefault();
           const vehicles = this.readVehicleInputsFromDOM();
@@ -1684,7 +1922,6 @@
           this.showToast("Defaults & vehicles saved");
         });
 
-        // Export & Backup Buttons
         document.getElementById("exportCsvBtn").addEventListener("click", () => this.exportCSV());
         document.getElementById("exportJsonBtn").addEventListener("click", () => this.exportJSON());
         document.getElementById("shareTextBtn").addEventListener("click", () => {
@@ -1709,10 +1946,10 @@
                 this.renderAll();
                 this.showToast("Backup restored successfully");
               } else {
-                alert("Invalid backup file format.");
+                UI.showToast("Invalid backup file format");
               }
             } catch (err) {
-              alert("Could not read JSON backup file.");
+              UI.showToast("Could not read JSON backup file");
             }
           };
           reader.readAsText(file);
@@ -1721,10 +1958,11 @@
       }
     };
 
-    document.addEventListener("DOMContentLoaded", () => UI.init());
-    if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch((err) => console.log("SW error:", err));
-}
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => UI.init());
+    } else {
+      UI.init();
+    }
   </script>
 </body>
 </html>

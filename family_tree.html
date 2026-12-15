@@ -1,116 +1,221 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Family Tree</title>
-<style>
-  :root { --bg:#fdf8f2; --card:#ffffff; --text:#2b2118; --muted:#7a6a5a; --accent:#d9731a; --line:#b89771; --male:#3b7bbf; --female:#c4568a; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#1d1812; --card:#2a2219; --text:#f3e9dc; --muted:#a8977f; --accent:#f09a4a; --line:#8a7258; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); font-size:16px; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
-  h1 { font-size:18px; margin:0; color:var(--accent); }
-  button { font:inherit; font-size:15px; padding:9px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; }
-  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  button.small { padding:6px 10px; font-size:13px; }
-  .wrap { overflow:auto; height:calc(100vh - 56px); padding:20px; }
-  #stage { position:relative; transform-origin:0 0; display:inline-block; min-width:100%; }
-  svg#lines { position:absolute; left:0; top:0; pointer-events:none; overflow:visible; }
-  .gen { display:flex; justify-content:center; align-items:flex-start; gap:26px; margin-bottom:64px; position:relative; }
-  .gen-label { position:absolute; left:0; top:-22px; font-size:12px; color:var(--accent); font-weight:500; }
-  .person { width:150px; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:9px 10px; text-align:center; position:relative; z-index:1; cursor:pointer; }
-  .person.male { border-top:5px solid var(--male); }
-  .person.female { border-top:5px solid var(--female); }
-  .pname { font-weight:500; font-size:15px; line-height:1.25; }
-  .pmeta { font-size:12px; color:var(--muted); margin-top:4px; line-height:1.4; }
-  .couple { display:flex; align-items:center; position:relative; z-index:2; }
-  .bar { width:12px; height:2px; background:var(--line); }
-  .hub { width:34px; height:34px; border-radius:50%; border:2px solid var(--accent); background:var(--card); color:var(--accent); font-size:18px; line-height:1; padding:0; display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative; z-index:3; }
-  .hub.filled { background:var(--accent); color:#fff; }
-  .hub-note { position:absolute; bottom:100%; margin-bottom:22px; left:50%; transform:translateX(-50%); width:180px; text-align:center; font-size:12px; line-height:1.35; color:var(--muted); }
-  .empty { padding:40px 16px; text-align:center; color:var(--muted); max-width:380px; margin:auto; line-height:1.6; }
-  .empty button { margin-top:14px; }
-  .hint { font-size:13px; color:var(--muted); text-align:center; margin:0 0 16px; }
-  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:flex-start; justify-content:center; padding:20px 14px; overflow:auto; z-index:20; }
-  .overlay.open { display:flex; }
-  .modal { background:var(--card); color:var(--text); border-radius:16px; padding:18px; width:100%; max-width:420px; }
-  .modal h2 { font-size:18px; margin:0 0 4px; color:var(--accent); }
-  .modal .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
-  label { display:block; font-size:14px; color:var(--text); margin-bottom:12px; }
-  .help { font-size:12px; color:var(--muted); margin-top:3px; }
-  input, select, textarea { width:100%; margin-top:5px; padding:10px 11px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text); font-family:inherit; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:5px; }
-  .seg input { position:absolute; opacity:0; pointer-events:none; }
-  .seg label.opt { margin:0; padding:10px; border:1px solid var(--line); border-radius:10px; text-align:center; cursor:pointer; font-size:15px; color:var(--text); }
-  .seg input:checked + span { font-weight:500; }
-  .seg label.opt:has(input:checked) { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .kids { font-size:14px; margin:6px 0 12px; }
-  .kids div { padding:6px 0; border-bottom:1px dashed var(--line); }
-  .actions { display:flex; gap:8px; justify-content:space-between; margin-top:8px; flex-wrap:wrap; }
-  .actions .right { display:flex; gap:8px; margin-left:auto; }
-  .danger { color:#c0392b; }
-  .err { color:#c0392b; font-size:13px; min-height:18px; margin-bottom:6px; }
-  @media (max-width:480px) { .row { grid-template-columns:1fr; } }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="theme-color" content="#d9731a">
+<title>ವಂಶವೃಕ್ಷ · Family Tree Builder &amp; Relationship Finder</title>
+<link rel="stylesheet" href="family_tree.css">
 </head>
 <body>
 <header>
-  <h1>Family Tree</h1>
-  <div style="display:flex;gap:8px">
-    <button class="primary" id="addBtn">+ Add person</button>
+  <div class="brand-wrap">
+    <h1>ವಂಶವೃಕ್ಷ · Family Tree</h1>
+    <span class="count-pill" id="memberCount">0 members</span>
+    <span class="sample-mode-badge" id="sampleModeBadge" hidden>Sample Tree · Separate data</span>
+  </div>
+  <div class="header-actions">
+    <button class="small" id="relCheckBtn" title="Check Kannada Relationship">ಸಂಬಂಧ / Relation</button>
+    <button class="small" id="guideBtn" title="Explanation of every relation term">ಮಾರ್ಗದರ್ಶಿ / Guide</button>
+    <button class="small" id="dataBtn" title="Backup, Restore & Sample Data">Data</button>
+    <button class="primary small" id="addBtn">+ Add</button>
   </div>
 </header>
 
+<nav class="board-workspace" id="boardWorkspace" aria-label="Family tree pages">
+  <div class="board-tabs" id="boardTabs" role="tablist" aria-label="Family tree pages"></div>
+  <div class="board-actions">
+    <button class="small primary" type="button" id="addBoardBtn">+ New Page</button>
+    <button class="small" type="button" id="renameBoardBtn">Rename</button>
+    <button class="small danger" type="button" id="deleteBoardBtn">Delete</button>
+  </div>
+</nav>
+
+<div class="toolbar">
+  <div class="search-box">
+    <input type="search" id="searchInput" placeholder="Search a family member..." aria-label="Search family members" aria-autocomplete="list" aria-controls="searchResults" aria-expanded="false">
+    <button class="small" id="clearSearchBtn" title="Clear search" hidden>&times;</button>
+    <div class="search-results" id="searchResults" role="listbox" aria-label="Matching family members" hidden></div>
+  </div>
+  <div class="tool-right">
+    <select id="themeSelect" aria-label="Color theme" title="Color theme">
+      <option value="system">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+    <select id="perspectiveSelect" title="View tree relationships from selected person" hidden style="margin:0;padding:6px 8px;font-size:13px;width:auto;max-width:190px;background:var(--card);">
+      <option value="">ಸಂಬಂಧ ನೋಟ (Perspective: Off)</option>
+    </select>
+    <div class="zoom-controls">
+      <button class="small" id="zoomOutBtn" title="Zoom out" aria-label="Zoom out">&minus;</button>
+      <span class="zoom-val" id="zoomLabel">100%</span>
+      <button class="small" id="zoomInBtn" title="Zoom in" aria-label="Zoom in">+</button>
+      <button class="small" id="zoomResetBtn" title="Reset zoom">Reset</button>
+    </div>
+    <button class="small" id="resetLayoutBtn" title="Restore automatic card positions">Reset Layout</button>
+    <button class="small" id="printBtn" title="Print or save the full family tree as PDF">Print / Save PDF</button>
+  </div>
+</div>
+
 <div class="wrap" id="wrap">
+  <div class="focus-banner" id="focusBanner">
+    <span id="focusText"></span>
+    <div class="focus-actions">
+      <button class="small" id="clearPerspectiveBtn" hidden>Clear Perspective</button>
+      <button class="small" id="clearFocusBtn" hidden>Show Full Tree</button>
+    </div>
+  </div>
   <p class="hint" id="hint"></p>
   <div id="stage"></div>
 </div>
 
-<!-- Add / edit person -->
+<!-- Quick Profile Inspector Drawer -->
+<aside class="inspector-drawer" id="inspectorDrawer" aria-label="Person quick actions">
+  <div class="inspector-top">
+    <div>
+      <h3 class="inspector-title" id="inspName">Person</h3>
+      <div class="inspector-sub" id="inspMeta">Details</div>
+    </div>
+    <button class="small" id="inspCloseBtn" title="Close">&times;</button>
+  </div>
+  <div id="inspNotes" style="font-size:13px;color:var(--muted);margin-bottom:8px;"></div>
+
+  <div id="inspSpousesWrap" hidden>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Spouses (ಸಂಗಾತಿಗಳು):</div>
+    <div class="pill-list" id="inspSpousesList"></div>
+  </div>
+
+  <div id="inspSibsWrap" hidden>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Blood Siblings (ಸಹೋದರ/ಸಹೋದರಿಯರು):</div>
+    <div class="pill-list" id="inspSibsList"></div>
+  </div>
+
+  <div class="link-existing-box">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--accent);">Connect to Existing Member in Tree:</div>
+    <div class="link-existing-row">
+      <select id="linkExistingType" aria-label="Relationship type">
+        <option value="sibling">Is Sibling of</option>
+        <option value="spouse">Is Spouse of</option>
+        <option value="father">Is Father of</option>
+        <option value="mother">Is Mother of</option>
+        <option value="child">Is Child of</option>
+      </select>
+      <select id="linkExistingTarget" aria-label="Existing person"></select>
+      <button type="button" class="small primary" id="linkExistingBtn">Link</button>
+    </div>
+  </div>
+
+  <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-top:4px;">Add New Relative:</div>
+  <div class="quick-add-grid">
+    <button type="button" id="qAddParent">+ New Parent</button>
+    <button type="button" id="qAddSpouse">+ New Spouse</button>
+    <button type="button" id="qAddSibling">+ New Brother/Sister</button>
+    <button type="button" id="qAddChild">+ New Child</button>
+  </div>
+  <div class="inspector-actions">
+    <button type="button" class="small primary" id="inspEditBtn">Edit Details</button>
+    <button type="button" class="small" id="inspPerspBtn">Set Perspective</button>
+  </div>
+</aside>
+
+<!-- Add / Edit Person Modal -->
 <div class="overlay" id="personOverlay">
   <div class="modal">
     <h2 id="pTitle">Add a person</h2>
-    <div class="sub">Fill what you know. You can always come back and add more.</div>
+    <div class="sub">Fill what you know. You can connect multiple spouses and siblings anytime.</div>
     <form id="personForm" novalidate>
-      <label>Full name
-        <input id="pName" placeholder="e.g. Ramesh Kumar Sharma">
-      </label>
+      <div class="row">
+        <label>Full name *
+          <input id="pName" placeholder="e.g. ರಮೇಶ್ / Ramesh" required>
+        </label>
+        <label>Surname / Family Name
+          <input id="pSurname" placeholder="e.g. ರಾವ್ / Rao">
+        </label>
+      </div>
+
       <label>Gender
-        <div class="seg">
-          <label class="opt"><input type="radio" name="pGender" value="Male" hidden>Man</label>
-          <label class="opt"><input type="radio" name="pGender" value="Female" hidden>Woman</label>
+        <div class="seg" id="genderSeg">
+          <label class="opt" data-val="Male"><input type="radio" name="pGender" value="Male">ಪುರುಷ (Man)</label>
+          <label class="opt" data-val="Female"><input type="radio" name="pGender" value="Female">ಮಹಿಳೆ (Woman)</label>
         </div>
       </label>
+
       <div class="row">
         <label>Born (year)
-          <input id="pBorn" inputmode="numeric" placeholder="e.g. 1952">
+          <input id="pBorn" inputmode="numeric" maxlength="4" placeholder="e.g. 1952">
         </label>
         <label>Passed away (year)
-          <input id="pDied" inputmode="numeric" placeholder="Leave blank if living">
+          <input id="pDied" inputmode="numeric" maxlength="4" placeholder="Blank if living">
         </label>
       </div>
+
+      <div id="newPersonLinkSection">
+        <label>How is this person connected to the tree?
+          <select id="pLink">
+            <option value="none">Not known yet (starting point)</option>
+            <option value="son" data-gender="Male">Son of…</option>
+            <option value="daughter" data-gender="Female">Daughter of…</option>
+            <option value="father" data-gender="Male">Father of…</option>
+            <option value="mother" data-gender="Female">Mother of…</option>
+            <option value="husband" data-gender="Male">Husband of…</option>
+            <option value="wife" data-gender="Female">Wife of…</option>
+            <option value="brother" data-gender="Male">Brother of…</option>
+            <option value="sister" data-gender="Female">Sister of…</option>
+          </select>
+          <div class="help">Pick a relation, then choose the person. Options match the selected gender.</div>
+        </label>
+
+        <label id="pLinkWrap">Choose the person
+          <select id="pLinkTo"></select>
+        </label>
+
+        <label id="pOtherWrap">Other parent (important if parent has multiple spouses)
+          <select id="pOther"></select>
+        </label>
+      </div>
+
+      <div id="editRelationsSection" hidden>
+        <div class="row">
+          <label>Father
+            <select id="pFather"></select>
+          </label>
+          <label>Mother
+            <select id="pMother"></select>
+          </label>
+        </div>
+
+        <label>Spouses (ಸಂಗಾತಿಗಳು — supports multiple marriages)
+          <div class="pill-list" id="editSpousePills"></div>
+          <div style="display:flex;gap:6px;margin-top:4px;">
+            <select id="editAddSpouseSel" style="margin:0;"></select>
+            <button type="button" class="small" id="editAddSpouseBtn">+ Link Spouse</button>
+          </div>
+        </label>
+
+        <label>Blood Siblings (ಸಹೋದರ/ಸಹೋದರಿಯರು)
+          <div class="pill-list" id="editSibPills"></div>
+          <div style="display:flex;gap:6px;margin-top:4px;">
+            <select id="editAddSibSel" style="margin:0;"></select>
+            <button type="button" class="small" id="editAddSibBtn">+ Link Sibling</button>
+          </div>
+        </label>
+      </div>
+
       <div class="row">
-        <label>Father
-          <select id="pFather"></select>
+        <label>ಊರು (Native place / village)
+          <input id="pPlace" placeholder="e.g. ಕಳಸ / Kalasa">
         </label>
-        <label>Mother
-          <select id="pMother"></select>
+        <label>ವೃತ್ತಿ (Profession / Occupation)
+          <input id="pProfession" placeholder="e.g. Agriculture / Teacher">
         </label>
       </div>
-      <label>Married to
-        <select id="pSpouse"></select>
+
+      <label>ಟಿಪ್ಪಣಿ (Notes &amp; stories)
+        <textarea id="pNotes" rows="3" placeholder="Family stories, milestones, anything worth remembering"></textarea>
       </label>
-      <label>Native place or village
-        <input id="pPlace" placeholder="e.g. Pune or Kolhapur">
-      </label>
-      <label>Notes
-        <textarea id="pNotes" rows="3" placeholder="Anything worth remembering about this person"></textarea>
-      </label>
+
       <div class="err" id="pErr"></div>
+
       <div class="actions">
         <button type="button" class="small danger" id="pDelete" hidden>Delete</button>
         <div class="right">
@@ -122,386 +227,159 @@
   </div>
 </div>
 
-<!-- Couple details -->
+<!-- Couple Details Modal -->
 <div class="overlay" id="coupleOverlay">
   <div class="modal">
-    <h2>Couple details</h2>
+    <h2>ದಂಪತಿ ವಿವರ · Couple Details</h2>
     <div class="sub" id="cSub"></div>
-    <label>Date of marriage
+    <div id="cKinshipSummary" class="rel-result-card" style="margin-top:0;margin-bottom:12px;"></div>
+    <label>ವಿವಾಹ ದಿನಾಂಕ (Date of marriage)
       <input id="cDate" placeholder="e.g. 12 February 1984">
     </label>
-    <label>Place of marriage
-      <input id="cPlace" placeholder="e.g. Family temple, Pune">
+    <label>ವಿವಾಹ ಸ್ಥಳ (Place of marriage)
+      <input id="cPlace" placeholder="e.g. Family temple, Kalasa">
     </label>
-    <label>Notes
-      <textarea id="cNotes" rows="3" placeholder="Ceremony, family stories, anything to remember"></textarea>
+    <label>ಟಿಪ್ಪಣಿ (Notes)
+      <textarea id="cNotes" rows="2" placeholder="Ceremony, family stories, anything to remember"></textarea>
     </label>
-    <div style="font-size:14px;color:var(--muted);margin-bottom:4px">Children</div>
+    <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px">ಈ ದಂಪತಿಯ ಮಕ್ಕಳು (Children of this couple)</div>
     <div class="kids" id="cKids"></div>
     <div class="actions">
-      <button class="small" id="cAddChild">+ Add child</button>
+      <button type="button" class="small" id="cAddChild">+ Add child to this couple</button>
       <div class="right">
-        <button id="cCancel">Cancel</button>
-        <button class="primary" id="cSave">Save</button>
+        <button type="button" id="cCancel">Cancel</button>
+        <button type="button" class="primary" id="cSave">Save</button>
       </div>
     </div>
   </div>
 </div>
 
-<script>
-(function () {
-  const KEY = 'familyTreeData_v1';
-  let people = [];
-  let scale = 1;
-  let editingId = null;
-  let coupleCtx = null;
+<!-- Kannada Relationship Checker Modal -->
+<div class="overlay" id="relOverlay">
+  <div class="modal">
+    <h2>ಸಂಬಂಧ ಪರಿಶೀಲನೆ · Relation Finder</h2>
+    <div class="sub">Select two family members to see their exact Kannada kinship term and lineage path.</div>
 
-  // ---------- storage ----------
-  function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
-  }
-  function saveData() {
-    try { localStorage.setItem(KEY, JSON.stringify(people)); }
-    catch (e) { alert('Sorry, this device could not save your changes.'); }
-  }
+    <div class="row">
+      <label>ವ್ಯಕ್ತಿ 1 (Person A)
+        <select id="relPersonA"></select>
+      </label>
+      <label>ವ್ಯಕ್ತಿ 2 (Person B)
+        <select id="relPersonB"></select>
+      </label>
+    </div>
 
-  // ---------- helpers ----------
-  const $ = id => document.getElementById(id);
-  const byId = id => people.find(p => p.id === id);
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+      <button type="button" class="small" id="relSwapBtn">&#8646; Swap A &amp; B</button>
+    </div>
 
-  function years(p) {
-    if (!p.born && !p.died) return '';
-    if (p.born && !p.died) return `Born ${p.born}`;
-    if (!p.born && p.died) return `Passed away ${p.died}`;
-    return `${p.born} – ${p.died}`;
-  }
+    <div id="relOutput"></div>
 
-  function childrenOf(a, b) {
-    return people.filter(c => (c.father && (c.father === a || c.father === b)) || (c.mother && (c.mother === a || c.mother === b)));
-  }
+    <div class="actions">
+      <div class="right">
+        <button type="button" class="primary" id="relCloseBtn">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-  // Generation follows parents: child = parent's generation + 1; spouses share a generation
-  // Rules: has a father or mother -> one generation below them;
-  // no parents but married to someone with parents -> same generation as spouse;
-  // otherwise -> generation 1 (the oldest known)
-  function fixGenerations() {
-    for (let pass = 0; pass < 10; pass++) {
-      people.forEach(p => {
-        const parents = [p.father, p.mother].map(byId).filter(Boolean);
-        if (parents.length) {
-          p.gen = Math.max(...parents.map(x => x.gen)) + 1;
-        } else {
-          const s = p.spouse && byId(p.spouse);
-          p.gen = (s && (s.father || s.mother)) ? s.gen : 1;
-        }
-      });
-    }
-  }
+<!-- Backup, Restore & Sample Data Modal -->
+<div class="overlay" id="dataOverlay">
+  <div class="modal">
+    <h2>Backup &amp; Data Tools</h2>
+    <div class="sub">Your tree is stored locally in this browser. Export a JSON backup before clearing browser data or moving devices.</div>
 
-  // ---------- drawing ----------
-  function card(p) {
-    const meta = [years(p), p.place].filter(Boolean).map(esc).join('<br>');
-    const cls = p.gender === 'Male' ? 'male' : p.gender === 'Female' ? 'female' : '';
-    return `<div class="person ${cls}" data-id="${p.id}">
-      <div class="pname">${esc(p.name)}</div>
-      ${meta ? `<div class="pmeta">${meta}</div>` : ''}
-    </div>`;
-  }
+    <div class="data-box">
+      <h3>Export &amp; Import JSON</h3>
+      <p>JSON keeps every person, relationship, and marriage note from the current page; restore it here to replace that page. To download a viewable PDF, choose Print / Save PDF in the toolbar, then select Save as PDF. The PDF includes the full tree.</p>
+      <div class="btn-stack">
+        <button type="button" class="small primary" id="exportJsonBtn">Download JSON Backup</button>
+        <label class="small" style="margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--card);text-align:center;cursor:pointer;">
+          Restore JSON File
+          <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;">
+        </label>
+      </div>
+    </div>
 
-  function build() {
-    const stage = $('stage');
-    if (!people.length) {
-      $('hint').textContent = '';
-      stage.innerHTML = `<div class="empty">
-        <div>No family members added yet.</div>
-        <div>Start with the oldest person you know, then add their children.</div>
-        <button class="primary" id="emptyAdd">+ Add the first person</button>
-      </div>`;
-      $('emptyAdd').addEventListener('click', () => openPerson());
-      return;
-    }
-    $('hint').textContent = 'Tap a name to edit. Tap the orange dot between a couple for marriage details and children.';
+    <div class="data-box">
+      <h3>Quick Start &amp; Reset</h3>
+      <p>Open a sample family in a new tab. It uses separate local data, so it will not replace any of your pages. Clear All Data only clears the current page.</p>
+      <div class="btn-stack">
+        <button type="button" class="small" id="loadSampleBtn">Open Sample Tree in New Tab</button>
+        <button type="button" class="small danger" id="clearAllBtn">Clear All Data</button>
+      </div>
+    </div>
 
-    const gens = [...new Set(people.map(p => p.gen))].sort((a, b) => a - b);
-    let html = '<svg id="lines"></svg>';
-    const placed = new Set();
-    const rowPos = {};
-    // where a person's parents sit in the row above; used to keep children under their parents
-    const parentKey = p => {
-      const ps = [p.father, p.mother].map(id => id && rowPos[id]).filter(v => v !== undefined);
-      return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 1e9;
-    };
+    <div class="actions">
+      <div class="right">
+        <button type="button" class="primary" id="dataCloseBtn">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-    gens.forEach(g => {
-      const order = [];
-      people.filter(p => p.gen === g)
-        .sort((a, b) => (parentKey(a) - parentKey(b)) || (a.born || '9999').localeCompare(b.born || '9999') || a.name.localeCompare(b.name))
-        .forEach(p => {
-          if (placed.has(p.id)) return;
-          order.push(p); placed.add(p.id);
-          const s = p.spouse && byId(p.spouse);
-          if (s && s.gen === g && !placed.has(s.id)) { order.push(s); placed.add(s.id); }
-        });
+<div class="toast" id="toast"></div>
 
-      order.forEach((p, i) => { rowPos[p.id] = i; });
-      html += `<div class="gen"><div class="gen-label">Generation ${g}</div>`;
-      let i = 0;
-      while (i < order.length) {
-        const p = order[i];
-        const s = p.spouse && byId(p.spouse);
-        if (s && order[i + 1] && order[i + 1].id === s.id) {
-          const kids = childrenOf(p.id, s.id).length;
-          const m = p.marriage || s.marriage || {};
-          const filled = m.date || m.place || m.notes;
-          const parts = [];
-          if (m.date) parts.push('Married ' + esc(m.date));
-          if (kids) parts.push(kids + ' child' + (kids > 1 ? 'ren' : ''));
-          const note = parts.length ? `<span class="hub-note">${parts.join(' · ')}</span>` : '';
-          html += `<div class="couple">${card(p)}<div class="bar"></div>
-            <button class="hub ${filled ? 'filled' : ''}" data-a="${p.id}" data-b="${s.id}" aria-label="Couple details">•${note}</button>
-            <div class="bar"></div>${card(s)}</div>`;
-          i += 2;
-        } else {
-          html += card(p);
-          i += 1;
-        }
-      }
-      html += '</div>';
-    });
+<div class="overlay" id="boardNameOverlay">
+  <form class="modal board-name-modal" id="boardNameForm">
+    <h2 id="boardNameTitle">New family page</h2>
+    <label for="boardNameInput">Page name
+      <input id="boardNameInput" type="text" maxlength="60" required autocomplete="off">
+    </label>
+    <div class="actions">
+      <div class="right">
+        <button type="button" id="boardNameCancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </div>
+  </form>
+</div>
 
-    stage.innerHTML = html;
-    drawLines();
-  }
+<div class="overlay" id="boardDeleteOverlay">
+  <div class="modal board-name-modal">
+    <h2>Delete family page?</h2>
+    <p id="boardDeleteMessage">This page and its family data will be permanently deleted.</p>
+    <div class="actions">
+      <div class="right">
+        <button type="button" id="boardDeleteCancel">Cancel</button>
+        <button type="button" class="danger" id="boardDeleteConfirm">Delete Page</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-  function drawLines() {
-    const stage = $('stage');
-    const svg = $('lines');
-    if (!svg) return;
-    const origin = stage.getBoundingClientRect();
-    const inv = 1 / scale;
-    const pos = id => {
-      const el = stage.querySelector(`.person[data-id="${id}"]`);
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return { cx: (r.left + r.width / 2 - origin.left) * inv, top: (r.top - origin.top) * inv, bottom: (r.bottom - origin.top) * inv };
-    };
+<div class="overlay" id="guideOverlay">
+  <div class="modal" style="max-width:540px;max-height:88vh;overflow:auto;">
+    <h2>ಸಂಬಂಧ ಮಾರ್ಗದರ್ಶಿ</h2>
+    <div class="sub">Relation guide: what each term means in Kannada kinship. Use the Relation button to check how two people are related.</div>
+    <div class="guide-group">ನೇರ ಕುಟುಂಬ · Direct family</div>
+    <div class="guide-item"><div><div class="guide-term">ತಂದೆ / ತಾಯಿ</div><div class="guide-en">Father / Mother</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಮಗ / ಮಗಳು</div><div class="guide-en">Son / Daughter</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಅಣ್ಣ / ತಮ್ಮ, ಅಕ್ಕ / ತಂಗಿ</div><div class="guide-en">Brother / Sister</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಅಜ್ಜ / ಅಜ್ಜಿ, ಮೊಮ್ಮಗ / ಮೊಮ್ಮಗಳು</div><div class="guide-en">Grandparent / Grandchild</div></div><div class="guide-note">Direct line across generations.</div></div>
+    <div class="guide-group">ಚಿಕ್ಕಪ್ಪ, ಅತ್ತೆ, ಮಾವ ಮತ್ತು ಸೋದರ ಸಂಬಂಧಿಗಳು · Uncles, aunts and cousins</div>
+    <div class="guide-item"><div><div class="guide-term">ದೊಡ್ಡಪ್ಪ / ಚಿಕ್ಕಪ್ಪ, ದೊಡ್ಡಮ್ಮ / ಚಿಕ್ಕಮ್ಮ</div><div class="guide-en">Father’s or mother’s brother / sister</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಸೋದರತ್ತೆ (ಅತ್ತೆ)</div><div class="guide-en">Paternal aunt (father’s sister)</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಸೋದರಮಾವ (ಮಾವ)</div><div class="guide-en">Maternal uncle (mother’s brother)</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ದಾಯಾದಿ ಮಕ್ಕಳು</div><div class="guide-en">Parallel cousins (both fathers are brothers, or both mothers are sisters)</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಮಾವನ ಮಕ್ಕಳು / ಅತ್ತೆ ಮಕ್ಕಳು</div><div class="guide-en">Cross-cousins (father’s sister’s or mother’s brother’s children)</div></div></div>
+    <div class="guide-group">ವಿವಾಹ ಸಂಬಂಧಗಳು · Marriage relations</div>
+    <div class="guide-item"><div><div class="guide-term">ಪತಿ / ಪತ್ನಿ</div><div class="guide-en">Husband / Wife</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಮಾವ / ಅತ್ತೆ (ಸಂಗಾತಿಯ ತಂದೆ / ತಾಯಿ)</div><div class="guide-en">Father-in-law / Mother-in-law</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಅಳಿಯ (Aliya)</div><div class="guide-en">Son-in-law</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಸೊಸೆ (Sose)</div><div class="guide-en">Daughter-in-law</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಭಾವ (Bhava)</div><div class="guide-en">Brother-in-law (wife’s brother or sister’s husband)</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಮೈದುನ (Maidun)</div><div class="guide-en">Husband’s younger brother (for a woman)</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ನಾದಿನಿ (Naadini)</div><div class="guide-en">Husband’s sister (for a woman)</div></div></div>
+    <div class="guide-item"><div><div class="guide-term">ಅತ್ತಿಗೆ (Attige) / ಓರಗಿತ್ತಿ (Oragitti)</div><div class="guide-en">Brother’s wife</div></div></div>
+    <div class="actions">
+      <div class="right">
+        <button id="guideCloseBtn" class="primary">ಮುಚ್ಚಿ · Close</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-    svg.setAttribute('width', stage.scrollWidth);
-    svg.setAttribute('height', stage.scrollHeight);
-    svg.setAttribute('viewBox', `0 0 ${stage.scrollWidth} ${stage.scrollHeight}`);
-
-    const groups = {};
-    people.forEach(c => {
-      if (!c.father && !c.mother) return;
-      let a = c.father || '', b = c.mother || '';
-      // a child of a single listed parent joins that parent's couple, so one family = one connector
-      if (a && !b && byId(a).spouse) b = byId(a).spouse;
-      if (b && !a && byId(b).spouse) a = byId(b).spouse;
-      const key = [a, b].sort().join('|');
-      (groups[key] = groups[key] || []).push(c);
-    });
-
-    const stroke = 'stroke="var(--line)" stroke-width="2"';
-    let out = '';
-    Object.keys(groups).forEach(key => {
-      const [a, b] = key.split('|');
-      const parents = [a, b].filter(Boolean).map(pos).filter(Boolean);
-      const children = groups[key].map(c => pos(c.id)).filter(Boolean);
-      if (!parents.length || !children.length) return;
-
-      const hub = a && b ? stage.querySelector(`.hub[data-a="${a}"][data-b="${b}"], .hub[data-a="${b}"][data-b="${a}"]`) : null;
-      let px, pBottom;
-      if (hub) {
-        const r = hub.getBoundingClientRect();
-        px = (r.left + r.width / 2 - origin.left) * inv;
-        pBottom = (r.bottom - origin.top) * inv;
-      } else {
-        px = parents.reduce((s, p) => s + p.cx, 0) / parents.length;
-        pBottom = Math.max(...parents.map(p => p.bottom));
-      }
-      const top = Math.min(...children.map(c => c.top));
-      const midY = pBottom + Math.max(18, (top - pBottom) / 2);
-      const xs = children.map(c => c.cx);
-      out += `<line x1="${px}" y1="${pBottom}" x2="${px}" y2="${midY}" ${stroke}/>`;
-      out += `<line x1="${Math.min(...xs, px)}" y1="${midY}" x2="${Math.max(...xs, px)}" y2="${midY}" ${stroke}/>`;
-      children.forEach(c => { out += `<line x1="${c.cx}" y1="${midY}" x2="${c.cx}" y2="${c.top}" ${stroke}/>`; });
-    });
-    svg.innerHTML = out;
-  }
-
-  // ---------- person form ----------
-  function fillPersonSelects(selected, excludeId) {
-    const options = people
-      .filter(p => p.id !== excludeId)
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(p => `<option value="${p.id}">${esc(p.name)}${p.born ? ' (b. ' + esc(p.born) + ')' : ''}</option>`)
-      .join('');
-    const none = '<option value="">Not known</option>';
-    $('pFather').innerHTML = none + people.filter(p => p.id !== excludeId && p.gender !== 'Female').sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
-    $('pMother').innerHTML = none + people.filter(p => p.id !== excludeId && p.gender !== 'Male').sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
-    $('pSpouse').innerHTML = none + options;
-    $('pFather').value = selected.father || '';
-    $('pMother').value = selected.mother || '';
-    $('pSpouse').value = selected.spouse || '';
-  }
-
-  function setGender(v) {
-    document.querySelectorAll('input[name="pGender"]').forEach(r => { r.checked = (r.value === v); });
-    document.querySelectorAll('.seg label.opt').forEach(l => {
-      const inp = l.querySelector('input');
-      l.style.background = inp.checked ? 'var(--accent)' : '';
-      l.style.color = inp.checked ? '#fff' : '';
-      l.style.borderColor = inp.checked ? 'var(--accent)' : '';
-    });
-  }
-
-  function openPerson(id, presetParents) {
-    editingId = id || null;
-    const p = id ? byId(id) : { father: '', mother: '', spouse: '', gen: 1 };
-    const pre = presetParents || {};
-    const data = {
-      father: p.father || pre.father || '',
-      mother: p.mother || pre.mother || '',
-      spouse: p.spouse || '',
-      gen: p.gen || 1
-    };
-    $('pTitle').textContent = id ? 'Edit person' : 'Add a person';
-    $('pName').value = p.name || '';
-    $('pBorn').value = p.born || '';
-    $('pDied').value = p.died || '';
-    $('pPlace').value = p.place || '';
-    $('pNotes').value = p.notes || '';
-    $('pErr').textContent = '';
-    setGender(p.gender || '');
-    fillPersonSelects(data, id);
-
-    $('pDelete').hidden = !id;
-    $('personOverlay').classList.add('open');
-    $('pName').focus();
-  }
-
-  function closePerson() { $('personOverlay').classList.remove('open'); editingId = null; }
-
-  $('personForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const name = $('pName').value.trim();
-    if (!name) { $('pErr').textContent = 'Please type the name first.'; $('pName').focus(); return; }
-    const genderInput = document.querySelector('input[name="pGender"]:checked');
-    const data = {
-      name,
-      gender: genderInput ? genderInput.value : '',
-      born: $('pBorn').value.trim(),
-      died: $('pDied').value.trim(),
-      father: $('pFather').value,
-      mother: $('pMother').value,
-      spouse: $('pSpouse').value,
-      gen: 1,
-      place: $('pPlace').value.trim(),
-      notes: $('pNotes').value.trim()
-    };
-    if (data.father && data.father === data.mother) { $('pErr').textContent = 'Father and mother cannot be the same person.'; return; }
-
-    let id = editingId;
-    if (id) {
-      const p = byId(id);
-      const oldSpouse = p.spouse;
-      Object.assign(p, data);
-      if (oldSpouse && oldSpouse !== data.spouse) { const o = byId(oldSpouse); if (o && o.spouse === id) o.spouse = ''; }
-    } else {
-      id = uid();
-      people.push({ id, ...data });
-    }
-    const me = byId(id);
-    if (data.spouse) { const s = byId(data.spouse); if (s) s.spouse = id; }
-    people.forEach(x => { if (x.spouse === id && x.id !== data.spouse) x.spouse = ''; });
-
-    fixGenerations();
-    saveData();
-    closePerson();
-    build();
-  });
-
-  $('pCancel').addEventListener('click', closePerson);
-  $('personOverlay').addEventListener('click', e => { if (e.target.id === 'personOverlay') closePerson(); });
-  document.querySelectorAll('input[name="pGender"]').forEach(r => r.addEventListener('change', () => setGender(r.value)));
-
-  $('pDelete').addEventListener('click', () => {
-    const p = byId(editingId);
-    if (!p || !confirm(`Remove ${p.name} from the tree?`)) return;
-    people = people.filter(x => x.id !== p.id);
-    people.forEach(x => {
-      if (x.father === p.id) x.father = '';
-      if (x.mother === p.id) x.mother = '';
-      if (x.spouse === p.id) x.spouse = '';
-    });
-    fixGenerations();
-    saveData();
-    closePerson();
-    build();
-  });
-
-  $('addBtn').addEventListener('click', () => openPerson());
-
-  // ---------- couple details ----------
-  function openCouple(a, b) {
-    coupleCtx = { a, b };
-    const pa = byId(a), pb = byId(b);
-    const m = pa.marriage || pb.marriage || {};
-    $('cSub').textContent = `${pa.name}  and  ${pb.name}`;
-    $('cDate').value = m.date || '';
-    $('cPlace').value = m.place || '';
-    $('cNotes').value = m.notes || '';
-    const kids = childrenOf(a, b);
-    $('cKids').innerHTML = kids.length
-      ? kids.map(k => `<div>${esc(k.name)}${k.born ? ' (born ' + esc(k.born) + ')' : ''}</div>`).join('')
-      : '<div style="border:none;color:var(--muted)">No children added yet.</div>';
-    $('coupleOverlay').classList.add('open');
-  }
-
-  function closeCouple() { $('coupleOverlay').classList.remove('open'); coupleCtx = null; }
-
-  $('cCancel').addEventListener('click', closeCouple);
-  $('coupleOverlay').addEventListener('click', e => { if (e.target.id === 'coupleOverlay') closeCouple(); });
-
-  $('cSave').addEventListener('click', () => {
-    if (!coupleCtx) return;
-    const info = {
-      date: $('cDate').value.trim(),
-      place: $('cPlace').value.trim(),
-      notes: $('cNotes').value.trim()
-    };
-    [coupleCtx.a, coupleCtx.b].forEach(id => { const p = byId(id); if (p) p.marriage = info; });
-    saveData();
-    closeCouple();
-    build();
-  });
-
-  $('cAddChild').addEventListener('click', () => {
-    if (!coupleCtx) return;
-    const { a, b } = coupleCtx;
-    const pa = byId(a);
-    const father = pa.gender === 'Male' ? a : b;
-    const mother = father === a ? b : a;
-    closeCouple();
-    openPerson(null, { father, mother });
-  });
-
-  // ---------- tap handling ----------
-  $('stage').addEventListener('click', e => {
-    const hub = e.target.closest('.hub');
-    if (hub) { openCouple(hub.dataset.a, hub.dataset.b); return; }
-    const card = e.target.closest('.person');
-    if (card) openPerson(card.dataset.id);
-  });
-
-  window.addEventListener('resize', drawLines);
-
-  people = load();
-  fixGenerations();
-  build();
-})();
-</script>
+<script src="family_tree.js"></script>
 </body>
 </html>
