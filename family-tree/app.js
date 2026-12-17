@@ -1,3 +1,4 @@
+// Family tree application: data, rendering, storage, and interactions.
 (function () {
   const SAMPLE_MODE = new URLSearchParams(window.location.search).get('sample') === '1';
   const STORAGE_KEY = SAMPLE_MODE ? 'familyTreeSample_v1' : 'familyTreeData_v3';
@@ -5,6 +6,7 @@
   const BOARDS_KEY = 'familyTreeBoards_v1';
   const ACTIVE_BOARD_KEY = 'familyTreeActiveBoard_v1';
   const THEME_KEY = 'familyTreeTheme_v1';
+  const CANVAS_PAN_PADDING = 24;
 
   let people = [];
   let cardOffsets = {};
@@ -319,6 +321,105 @@
     cardEl.style.setProperty('--offset-y', `${offset.y}px`);
   }
 
+  function getClientBounds(element) {
+    const rect = element.getBoundingClientRect();
+    return {
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+      width: rect.width,
+      height: rect.height
+    };
+  }
+
+  function cardOverlapArea(a, b) {
+    const clearance = 8;
+    const width = Math.max(0, Math.min(a.right, b.right + clearance) - Math.max(a.left, b.left - clearance));
+    const height = Math.max(0, Math.min(a.bottom, b.bottom + clearance) - Math.max(a.top, b.top - clearance));
+    return width * height;
+  }
+
+  function getCardCollisionState(cardEl, unitElement) {
+    const memberElements = unitElement
+      ? Array.from(unitElement.querySelectorAll('.person'))
+      : [cardEl];
+    const memberSet = new Set(memberElements);
+    const members = memberElements.map(element => ({
+      element,
+      bounds: getClientBounds(element)
+    }));
+    const obstacles = Array.from($('stage').querySelectorAll('.person'))
+      .filter(element => !memberSet.has(element))
+      .map(element => ({
+        element,
+        bounds: getClientBounds(element)
+      }));
+    const initialOverlaps = members.map(member =>
+      obstacles.map(obstacle => cardOverlapArea(member.bounds, obstacle.bounds))
+    );
+    return { members, obstacles, initialOverlaps };
+  }
+
+  function getUnitOffset(members) {
+    const offsets = members.map(member => cardOffsets[member.id] || { x: 0, y: 0 });
+    if (!offsets.length) return { x: 0, y: 0 };
+    return offsets.reduce((sum, offset) => ({
+      x: sum.x + offset.x / offsets.length,
+      y: sum.y + offset.y / offsets.length
+    }), { x: 0, y: 0 });
+  }
+
+  function applyUnitOffset(unitElement, memberIds) {
+    const offset = getUnitOffset(memberIds.map(byId).filter(Boolean));
+    unitElement.style.setProperty('--unit-offset-x', `${offset.x}px`);
+    unitElement.style.setProperty('--unit-offset-y', `${offset.y}px`);
+  }
+
+  function getOffsetMoveLimits(memberIds, collisionState, unitElement) {
+    const offsets = memberIds.map(id => cardOffsets[id] || { x: 0, y: 0 });
+    const wrap = $('wrap');
+    const wrapBounds = wrap.getBoundingClientRect();
+    const scrollportLeft = wrapBounds.left + wrap.clientLeft;
+    const scrollportTop = wrapBounds.top + wrap.clientTop;
+    const movingBounds = unitElement
+      ? unitElement.getBoundingClientRect()
+      : collisionState.members[0].bounds;
+    return {
+      minX: Math.max(
+        ...offsets.map(offset => -10000 - offset.x),
+        Math.ceil((scrollportLeft - movingBounds.left - wrap.scrollLeft) / scale)
+      ),
+      maxX: Math.min(...offsets.map(offset => 10000 - offset.x)),
+      minY: Math.max(
+        ...offsets.map(offset => -10000 - offset.y),
+        Math.ceil((scrollportTop - movingBounds.top - wrap.scrollTop) / scale)
+      ),
+      maxY: Math.min(...offsets.map(offset => 10000 - offset.y))
+    };
+  }
+
+  function getCurrentCardObstacles(obstacles) {
+    return obstacles.map(obstacle => ({
+      ...obstacle,
+      bounds: getClientBounds(obstacle.element)
+    }));
+  }
+
+  function canPlaceCards(collisionState, moveX, moveY, obstacles) {
+    return collisionState.members.every((member, memberIndex) => {
+      const bounds = {
+        left: member.bounds.left + moveX,
+        right: member.bounds.right + moveX,
+        top: member.bounds.top + moveY,
+        bottom: member.bounds.bottom + moveY
+      };
+      return obstacles.every((obstacle, obstacleIndex) =>
+        cardOverlapArea(bounds, obstacle.bounds) <= collisionState.initialOverlaps[memberIndex][obstacleIndex] + 0.5
+      );
+    });
+  }
+
   function persistBoards() {
     try {
       localStorage.setItem(BOARDS_KEY, JSON.stringify(boards));
@@ -622,6 +723,11 @@
     $('searchInput').setAttribute('aria-expanded', 'false');
     closeInspector();
     build();
+    requestAnimationFrame(() => {
+      const card = Array.from($('stage').querySelectorAll('.person'))
+        .find(element => element.dataset.id === person.id);
+      if (card) card.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    });
   }
 
   function fixGenerations() {
@@ -1082,9 +1188,6 @@
     const selCls = selectedId === p.id ? 'selected-card' : '';
     const descendantCount = getDescendantCount(p.id);
     const isCollapsed = viewCollapsedPersonIds.has(p.id);
-    const offset = cardOffsets[p.id] || { x: 0, y: 0 };
-    const offsetStyle = ` style="--offset-x:${offset.x}px;--offset-y:${offset.y}px"`;
-    const dragHandle = '<button type="button" class="drag-handle" aria-label="Move person card" title="Drag to arrange this card">⠿</button>';
     const collapseToggle = descendantCount
       ? `<button type="button" class="collapse-toggle" data-collapse-id="${p.id}" aria-expanded="${!isCollapsed}" aria-label="${isCollapsed ? 'Expand' : 'Collapse'} ${descendantCount} descendants" title="${isCollapsed ? 'Expand' : 'Collapse'} ${descendantCount} descendants">${isCollapsed ? '+' : '-'}${descendantCount}</button>`
       : '';
@@ -1102,8 +1205,7 @@
       }
     }
 
-    return `<div class="person ${genderCls} ${hitCls} ${selCls}" data-id="${p.id}"${offsetStyle}>
-      ${dragHandle}
+    return `<div class="person ${genderCls} ${hitCls} ${selCls}" data-id="${p.id}">
       ${collapseToggle}
       <div class="pname">${esc(displayName(p))}</div>
       ${meta ? `<div class="pmeta">${meta}</div>` : ''}
@@ -1125,8 +1227,6 @@
   }
 
   // Renders either a single couple `[left] — [hub] — [right]` OR a multi-spouse unit
-  // 2 spouses: `[Spouse 1] — [hub 1] — [Primary] — [hub 2] — [Spouse 2]`
-  // 3+ spouses: Primary centered above a clean row of `[hub i] + [Spouse i]` so spouses never chain through each other
   function renderMarriageUnit(primary, spousesList, visiblePeople, swapSingleCouple) {
     if (spousesList.length === 1) {
       const s = spousesList[0];
@@ -1139,17 +1239,8 @@
       </div>`;
     }
 
-    if (spousesList.length === 2) {
-      const [s1, s2] = spousesList;
-      return `<div class="couple multi-couple" data-primary="${primary.id}">
-        <div class="spouse-wing" data-m-idx="0">${card(s1)}${renderHubHtml(primary.id, s1.id, visiblePeople)}</div>
-        ${card(primary)}
-        <div class="spouse-wing" data-m-idx="1">${renderHubHtml(primary.id, s2.id, visiblePeople)}${card(s2)}</div>
-      </div>`;
-    }
-
     const spousesHtml = spousesList.map((sp, idx) => `
-      <div class="multi-spouse-item" data-m-idx="${idx % 4}">
+      <div class="multi-spouse-item" data-m-idx="${idx}">
         ${renderHubHtml(primary.id, sp.id, visiblePeople)}
         ${card(sp)}
       </div>
@@ -1196,14 +1287,17 @@
       return;
     }
 
-    $('hint').textContent = 'Drag the card handle to arrange · Arrow keys move a focused handle · Hover to trace links · Tap to add relatives · Use +N / -N to collapse descendants · Double-tap to edit';
+    $('hint').textContent = 'Top-down family tree · Siblings stay grouped by parents · Hover a member to trace links · Click to view details · Use +N / -N to collapse descendants';
 
     const gens = [...new Set(visiblePeople.map(p => p.gen))].sort((a, b) => a - b);
-    let html = '<svg id="lines"></svg>';
+    stage.innerHTML = '<svg id="lines"></svg><div class="tree-layout"></div>';
+    const treeLayout = stage.querySelector('.tree-layout');
     const rowPos = {};
 
     const parentKey = p => {
-      const ps = [p.father, p.mother].map(id => id && rowPos[id]).filter(v => v !== undefined);
+      const ps = [p.father, p.mother]
+        .map(id => id ? rowPos[id] : undefined)
+        .filter(Number.isFinite);
       return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 1e9;
     };
 
@@ -1217,174 +1311,249 @@
           .sort();
         if (parentIds.length) connectorGroups.add(parentIds.join('|'));
       });
-      const rowStyle = ` style="margin-bottom:${Math.max(76, 30 + connectorGroups.size * 8)}px"`;
+      const rowStyle = ` style="margin-bottom:${connectorGroups.size ? 76 : 0}px"`;
       const bornCmp = (a, b) => (a.born || '9999').localeCompare(b.born || '9999') || a.name.localeCompare(b.name);
 
       // Group blood siblings into clusters
       const seenSib = new Set();
       const sibClusters = [];
-      row.slice().sort((a, b) => (parentKey(a) - parentKey(b)) || bornCmp(a, b)).forEach(p => {
+      row.slice().sort((a, b) => {
+        const aHasParents = Boolean(a.father || a.mother);
+        const bHasParents = Boolean(b.father || b.mother);
+        if (aHasParents !== bHasParents) return aHasParents ? -1 : 1;
+        return (parentKey(a) - parentKey(b)) || bornCmp(a, b);
+      }).forEach(p => {
         if (seenSib.has(p.id)) return;
-        const sibsInRow = [p, ...getAllBloodSiblings(p.id).filter(s => rowIds.has(s.id))];
+        const sibsInRow = p.father || p.mother
+          ? row.filter(s => s.father === p.father && s.mother === p.mother)
+          : [p, ...getAllBloodSiblings(p.id).filter(s =>
+            rowIds.has(s.id) && !s.father && !s.mother
+          )];
         sibsInRow.forEach(s => seenSib.add(s.id));
-        sibsInRow.sort(bornCmp);
+        sibsInRow.sort((a, b) => parentKey(a) - parentKey(b) || bornCmp(a, b));
         sibClusters.push({ id: sibClusters.length, members: sibsInRow });
       });
 
-      const personToCluster = new Map();
-      sibClusters.forEach(c => c.members.forEach(m => personToCluster.set(m.id, c)));
-
-      const visitedCluster = new Set();
-      const orderedChains = [];
-
-      sibClusters.forEach(startCluster => {
-        if (visitedCluster.has(startCluster.id)) return;
-        const chain = [];
-
-        const walk = (cluster, incomingSpouseId) => {
-          visitedCluster.add(cluster.id);
-          const members = cluster.members.slice();
-
-          let anchorMember = null;
-          if (incomingSpouseId) {
-            anchorMember = members.find(m => (m.spouses || []).includes(incomingSpouseId)) || null;
-            if (anchorMember) {
-              const idx = members.indexOf(anchorMember);
-              if (idx > 0) {
-                members.splice(idx, 1);
-                members.unshift(anchorMember);
-              }
-            }
-          }
-
-          let outBridge = null;
-          let nextCluster = null;
-          for (const m of members) {
-            const unvisitedSpouseId = (m.spouses || []).find(sid => {
-              if (!rowIds.has(sid)) return false;
-              const otherCl = personToCluster.get(sid);
-              return otherCl && otherCl.id !== cluster.id && !visitedCluster.has(otherCl.id);
-            });
-            if (unvisitedSpouseId) {
-              outBridge = m;
-              nextCluster = personToCluster.get(unvisitedSpouseId);
-              break;
-            }
-          }
-
-          if (outBridge && outBridge !== anchorMember) {
-            const idx = members.indexOf(outBridge);
-            if (idx !== -1 && idx !== members.length - 1) {
-              members.splice(idx, 1);
-              members.push(outBridge);
-            }
-          }
-
-          chain.push({
-            cluster,
-            members,
-            anchorMemberId: anchorMember ? anchorMember.id : null,
-            outBridgeId: outBridge ? outBridge.id : null
-          });
-
-          if (outBridge && nextCluster && !visitedCluster.has(nextCluster.id)) {
-            walk(nextCluster, outBridge.id);
-          }
-        };
-
-        walk(startCluster, null);
-        orderedChains.push(chain);
-      });
-
-      html += `<div class="gen"${rowStyle}><div class="gen-label">Gen ${g}</div>`;
+      let rowHtml = `<section class="gen" aria-label="Generation ${g}"${rowStyle}><div class="gen-label">Gen ${g}</div>`;
       const renderedSet = new Set();
       let posCounter = 0;
 
-      orderedChains.forEach(chain => {
-        chain.forEach(item => {
-          const isMultiSib = item.members.length > 1;
-          if (isMultiSib) html += `<div class="sibling-cluster">`;
+      sibClusters.forEach(cluster => {
+        const anchor = cluster.members.find(member => !renderedSet.has(member.id));
+        if (!anchor) return;
+        rowHtml += `<div class="family-unit" data-anchor-id="${anchor.id}">`;
+        const isMultiSib = cluster.members.length > 1;
+        if (isMultiSib) rowHtml += `<div class="sibling-cluster">`;
 
-          item.members.forEach((m, mIdx) => {
-            if (renderedSet.has(m.id)) return;
+        cluster.members.forEach(m => {
+          if (renderedSet.has(m.id)) return;
 
-            // Gather all unrendered spouses of `m` in this generation
-            const unrenderedSpouses = (m.spouses || [])
+          const unrenderedSpouses = (m.spouses || [])
+            .filter(sid => rowIds.has(sid) && !renderedSet.has(sid))
+            .map(byId)
+            .filter(Boolean);
+
+          if (!unrenderedSpouses.length) {
+            renderedSet.add(m.id);
+            rowHtml += card(m);
+            rowPos[m.id] = posCounter++;
+            return;
+          }
+
+          if (unrenderedSpouses.length === 1) {
+            const sp = unrenderedSpouses[0];
+            const spAllUnrendered = (sp.spouses || [])
               .filter(sid => rowIds.has(sid) && !renderedSet.has(sid))
               .map(byId)
               .filter(Boolean);
-
-            if (!unrenderedSpouses.length) {
-              renderedSet.add(m.id);
-              html += card(m);
-              rowPos[m.id] = posCounter++;
+            if (spAllUnrendered.length > 1) {
+              renderedSet.add(sp.id);
+              spAllUnrendered.forEach(s => renderedSet.add(s.id));
+              rowHtml += renderMarriageUnit(sp, spAllUnrendered, visiblePeople, false);
+              rowPos[sp.id] = posCounter++;
+              spAllUnrendered.forEach(s => { rowPos[s.id] = posCounter++; });
               return;
             }
+          }
 
-            // If `m` has 1 unrendered spouse `sp`, but `sp` has multiple spouses in this row,
-            // promote `sp` to be the primary of a multi-spouse unit so all of `sp`'s spouses
-            // stay linked together instead of stranding the other spouses.
-            if (unrenderedSpouses.length === 1) {
-              const sp = unrenderedSpouses[0];
-              const spAllUnrendered = (sp.spouses || [])
-                .filter(sid => rowIds.has(sid) && !renderedSet.has(sid))
-                .map(byId)
-                .filter(Boolean);
-              if (spAllUnrendered.length > 1) {
-                renderedSet.add(sp.id);
-                spAllUnrendered.forEach(s => renderedSet.add(s.id));
-                html += renderMarriageUnit(sp, spAllUnrendered, visiblePeople, false);
-                rowPos[sp.id] = posCounter++;
-                spAllUnrendered.forEach(s => { rowPos[s.id] = posCounter++; });
-                return;
-              }
-            }
+          renderedSet.add(m.id);
+          unrenderedSpouses.forEach(sp => renderedSet.add(sp.id));
 
-            // If `m` has 1 spouse, check whether swapping `[m, sp]` -> `[sp, m]` shortens sibling connector
-            let swapSingleCouple = false;
-            if (unrenderedSpouses.length === 1) {
-              if (item.anchorMemberId === m.id) {
-                swapSingleCouple = true;
-              } else if (isMultiSib && mIdx === 0 && item.outBridgeId !== m.id) {
-                swapSingleCouple = true;
-              }
-            }
+          rowHtml += renderMarriageUnit(m, unrenderedSpouses, visiblePeople, false);
 
-            renderedSet.add(m.id);
-            unrenderedSpouses.forEach(sp => renderedSet.add(sp.id));
-
-            html += renderMarriageUnit(m, unrenderedSpouses, visiblePeople, swapSingleCouple);
-
-            if (unrenderedSpouses.length === 1) {
-              const sp = unrenderedSpouses[0];
-              if (swapSingleCouple) {
-                rowPos[sp.id] = posCounter++;
-                rowPos[m.id] = posCounter++;
-              } else {
-                rowPos[m.id] = posCounter++;
-                rowPos[sp.id] = posCounter++;
-              }
-            } else {
-              rowPos[unrenderedSpouses[0].id] = posCounter++;
-              rowPos[m.id] = posCounter++;
-              unrenderedSpouses.slice(1).forEach(sp => {
-                rowPos[sp.id] = posCounter++;
-              });
-            }
-          });
-
-          if (isMultiSib) html += `</div>`;
+          if (unrenderedSpouses.length === 1) {
+            const sp = unrenderedSpouses[0];
+            rowPos[m.id] = posCounter++;
+            rowPos[sp.id] = posCounter++;
+          } else {
+            rowPos[unrenderedSpouses[0].id] = posCounter++;
+            rowPos[m.id] = posCounter++;
+            unrenderedSpouses.slice(1).forEach(sp => {
+              rowPos[sp.id] = posCounter++;
+            });
+          }
         });
+
+        if (isMultiSib) rowHtml += `</div>`;
+        rowHtml += `</div>`;
       });
 
-      html += '</div>';
+      rowHtml += '</section>';
+      treeLayout.insertAdjacentHTML('beforeend', rowHtml);
+      const generationElement = treeLayout.lastElementChild;
+      generationElement.querySelectorAll('.person').forEach(element => {
+        const rect = element.getBoundingClientRect();
+        rowPos[element.dataset.id] = rect.left + rect.width / 2;
+      });
     });
 
-    stage.innerHTML = html;
+    const generationElements = Array.from(treeLayout.querySelectorAll(':scope > .gen'));
+    const layoutNodes = [];
+    const unitByPerson = new Map();
+    generationElements.forEach((generationElement, rowIndex) => {
+      Array.from(generationElement.querySelectorAll(':scope > .family-unit')).forEach((unit, order) => {
+        const node = {
+          unit,
+          rowIndex,
+          order,
+          width: unit.getBoundingClientRect().width / scale,
+          children: [],
+          parent: null,
+          requiredWidth: 0,
+          left: 0
+        };
+        layoutNodes.push(node);
+        unit.querySelectorAll('.person').forEach(element => unitByPerson.set(element.dataset.id, node));
+      });
+    });
+
+    layoutNodes.forEach(node => {
+      const anchor = byId(node.unit.dataset.anchorId);
+      if (!anchor) return;
+      const parentNode = [anchor.father, anchor.mother]
+        .map(id => id ? unitByPerson.get(id) : undefined)
+        .find(candidate => candidate && candidate.rowIndex < node.rowIndex);
+      if (parentNode) {
+        node.parent = parentNode;
+        parentNode.children.push(node);
+      }
+    });
+
+    const familyGap = 20;
+    const measureSubtree = node => {
+      node.children.sort((a, b) => a.order - b.order);
+      const descendantsWidth = node.children.reduce(
+        (total, child) => total + measureSubtree(child) + familyGap,
+        node.children.length ? -familyGap : 0
+      );
+      node.requiredWidth = Math.max(node.width, descendantsWidth);
+      return node.requiredWidth;
+    };
+    const rootsByRow = generationElements.map(() => []);
+    layoutNodes.forEach(node => {
+      if (!node.parent) rootsByRow[node.rowIndex].push(node);
+    });
+    layoutNodes.filter(node => !node.parent).forEach(measureSubtree);
+
+    const placeSubtree = (node, start) => {
+      node.left = start;
+      const childrenWidth = node.children.reduce(
+        (total, child) => total + child.requiredWidth + familyGap,
+        node.children.length ? -familyGap : 0
+      );
+      let childLeft = start + (node.requiredWidth - childrenWidth) / 2;
+      node.children.forEach(child => {
+        placeSubtree(child, childLeft);
+        childLeft += child.requiredWidth + familyGap;
+      });
+    };
+
+    generationElements.forEach((generationElement, rowIndex) => {
+      const placed = layoutNodes.filter(node => node.rowIndex === rowIndex && node.parent);
+      let cursor = placed.reduce((right, node) => Math.max(right, node.left + node.width + familyGap), 0);
+      rootsByRow[rowIndex].sort((a, b) => a.order - b.order).forEach(root => {
+        placeSubtree(root, cursor);
+        cursor += root.requiredWidth + familyGap;
+      });
+
+      const rowNodes = layoutNodes
+        .filter(node => node.rowIndex === rowIndex)
+        .sort((a, b) => a.left - b.left);
+      let previousRight = 0;
+      rowNodes.forEach(node => {
+        const naturalLeft = previousRight + familyGap;
+        node.unit.style.marginLeft = `${Math.max(0, node.left - naturalLeft)}px`;
+        node.unit.style.width = `${node.requiredWidth}px`;
+        node.unit.style.justifyContent = 'center';
+        const siblingCluster = node.unit.querySelector(':scope > .sibling-cluster');
+        if (siblingCluster) {
+          siblingCluster.style.width = `${node.requiredWidth}px`;
+          siblingCluster.style.justifyContent = 'space-around';
+        }
+        generationElement.appendChild(node.unit);
+        previousRight = node.left + node.requiredWidth;
+      });
+    });
+
+    generationElements.slice(1).forEach(generationElement => {
+      const units = Array.from(generationElement.querySelectorAll(':scope > .family-unit'));
+      const personById = new Map(
+        Array.from($('stage').querySelectorAll('.person'))
+          .map(person => [person.dataset.id, person])
+      );
+      const anchored = units.map(unit => {
+        const anchor = byId(unit.dataset.anchorId);
+        const parentCenters = anchor
+          ? [anchor.father, anchor.mother]
+            .map(id => id ? personById.get(id) : null)
+            .filter(Boolean)
+            .map(person => {
+              const rect = person.getBoundingClientRect();
+              return rect.left + rect.width / 2;
+            })
+          : [];
+        return {
+          unit,
+          parentCenter: parentCenters.length
+            ? parentCenters.reduce((sum, center) => sum + center, 0) / parentCenters.length
+            : null
+        };
+      }).sort((a, b) => {
+        if (a.parentCenter === null) return b.parentCenter === null ? 0 : 1;
+        if (b.parentCenter === null) return -1;
+        return a.parentCenter - b.parentCenter;
+      });
+      anchored.forEach(({ unit }) => {
+        unit.style.marginLeft = '0';
+        generationElement.appendChild(unit);
+      });
+
+      const rowGap = (parseFloat(getComputedStyle(generationElement).columnGap) || 0) * scale;
+      let previousRight = null;
+      anchored.forEach(({ unit, parentCenter }) => {
+        const rect = unit.getBoundingClientRect();
+        const desiredLeft = parentCenter === null ? rect.left : parentCenter - rect.width / 2;
+        const minimumLeft = previousRight === null ? rect.left : previousRight + rowGap;
+        unit.style.marginLeft = `${(Math.max(desiredLeft, minimumLeft) - rect.left) / scale}px`;
+        previousRight = unit.getBoundingClientRect().right;
+      });
+    });
+
     drawLines();
     if (selectedId && byId(selectedId)) {
       openInspector(selectedId);
     }
+  }
+
+  function autoFixLayout() {
+    if (!people.length) {
+      showToast('Add family members before arranging the layout.');
+      return;
+    }
+    cardOffsets = {};
+    saveCardOffsets();
+    build();
+    showToast('Layout reset to the top-down family tree.');
   }
 
   function drawLines() {
@@ -1394,25 +1563,62 @@
 
     const visiblePeople = getVisiblePeople();
     const visibleIds = new Set(visiblePeople.map(p => p.id));
-    const origin = stage.getBoundingClientRect();
+    const stageBounds = stage.getBoundingClientRect();
     const inv = 1 / scale;
+    const panPadding = printViewState ? 0 : CANVAS_PAN_PADDING;
+    const origin = {
+      left: stageBounds.left + panPadding * scale,
+      top: stageBounds.top + panPadding * scale
+    };
+    svg.style.left = `${panPadding}px`;
+    svg.style.top = `${panPadding}px`;
 
+    const toBox = rect => ({
+      l: (rect.left - origin.left) * inv,
+      r: (rect.right - origin.left) * inv,
+      cx: (rect.left + rect.width / 2 - origin.left) * inv,
+      top: (rect.top - origin.top) * inv,
+      mid: (rect.top + rect.height / 2 - origin.top) * inv,
+      bottom: (rect.bottom - origin.top) * inv
+    });
+    const cardElement = id => stage.querySelector(`.person[data-id="${id}"]`);
     const boxOf = id => {
-      const el = stage.querySelector(`.person[data-id="${id}"]`);
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return {
-        l: (r.left - origin.left) * inv,
-        r: (r.right - origin.left) * inv,
-        cx: (r.left + r.width / 2 - origin.left) * inv,
-        top: (r.top - origin.top) * inv,
-        mid: (r.top + r.height / 2 - origin.top) * inv,
-        bottom: (r.bottom - origin.top) * inv
-      };
+      const element = cardElement(id);
+      return element ? toBox(element.getBoundingClientRect()) : null;
+    };
+    const familyBoxOf = id => {
+      const element = cardElement(id);
+      if (!element) return null;
+      const family = element.closest('.couple, .multi-spouse-cluster');
+      return toBox((family || element).getBoundingClientRect());
     };
 
-    const w = Math.max(stage.scrollWidth, Math.ceil(origin.width * inv));
-    const h = Math.max(stage.scrollHeight, Math.ceil(origin.height * inv));
+    let extent = stage.querySelector('.stage-extent');
+    if (!extent) {
+      extent = document.createElement('div');
+      extent.className = 'stage-extent';
+      extent.setAttribute('aria-hidden', 'true');
+      stage.appendChild(extent);
+    }
+    extent.style.left = `${panPadding}px`;
+    extent.style.top = `${panPadding}px`;
+    const boardBounds = Array.from(stage.querySelectorAll('.gen')).reduce((bounds, element) => {
+      const rect = element.getBoundingClientRect();
+      bounds.right = Math.max(bounds.right, (rect.right - origin.left) * inv);
+      bounds.bottom = Math.max(bounds.bottom, (rect.bottom - origin.top) * inv);
+      return bounds;
+    }, { right: 0, bottom: 0 });
+    const extentPadding = 48;
+    const w = Math.max(
+      stage.clientWidth - panPadding * 2,
+      Math.ceil(boardBounds.right + extentPadding)
+    );
+    const h = Math.max(
+      stage.clientHeight - panPadding * 2,
+      Math.ceil(boardBounds.bottom + extentPadding)
+    );
+    extent.style.width = `${w}px`;
+    extent.style.height = `${h}px`;
     svg.setAttribute('width', w);
     svg.setAttribute('height', h);
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -1436,11 +1642,8 @@
       (groups[key] = groups[key] || []).push(c);
     });
 
-    const marriagePalette = ['#d9731a', '#2563eb', '#9333ea', '#0d9488'];
-    const linkPalette = ['#2563eb', '#d9731a', '#0d9488', '#9333ea'];
     let out = '';
 
-    // Draw explicit SVG marriage connectors for 3+ spouse clusters
     stage.querySelectorAll('.multi-spouse-cluster').forEach(cluster => {
       const pId = cluster.dataset.primary;
       const pBox = boxOf(pId);
@@ -1452,47 +1655,37 @@
         const r = hubEl.getBoundingClientRect();
         const hx = (r.left + r.width / 2 - origin.left) * inv;
         const hy = (r.top - origin.top) * inv;
-        const curveDepth = Math.min(36, Math.max(10, (hy - pBox.bottom) / 2));
-        const col = marriagePalette[idx % marriagePalette.length];
-        out += `<path class="${treeLinkClass([pId, hubEl.dataset.a, hubEl.dataset.b])}" d="M ${pBox.cx} ${pBox.bottom} C ${pBox.cx} ${pBox.bottom + curveDepth} ${hx} ${hy - curveDepth} ${hx} ${hy}" stroke="${col}" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+        const branchY = pBox.bottom + Math.max(12, (hy - pBox.bottom) / 2);
+        out += `<path class="${treeLinkClass([pId, hubEl.dataset.a, hubEl.dataset.b])}" d="M ${pBox.cx} ${pBox.bottom} V ${branchY} H ${hx} V ${hy}" stroke="var(--accent)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
       });
     });
 
-    const connectionPlans = Object.keys(groups).map((key, gIdx) => {
+    const connectionPlans = Object.keys(groups).map(key => {
       const [a, b] = key.split('|');
       const parentPeople = [a, b].filter(Boolean).map(byId).filter(Boolean);
-      const parents = parentPeople.map(p => boxOf(p.id)).filter(Boolean);
+      const parents = parentPeople.map(p => familyBoxOf(p.id)).filter(Boolean);
       const childObjs = groups[key];
-      const children = childObjs.map(c => boxOf(c.id)).filter(Boolean);
+      const children = childObjs.map(c => ({ id: c.id, box: boxOf(c.id) })).filter(c => c.box);
       if (!parents.length || !children.length) return null;
 
       const hub = a && b
         ? stage.querySelector(`.hub[data-a="${a}"][data-b="${b}"], .hub[data-a="${b}"][data-b="${a}"]`)
         : null;
-
-      let px, pBottom;
+      let sourceX = parents.reduce((sum, p) => sum + p.cx, 0) / parents.length;
+      let sourceY = Math.max(...parents.map(p => p.bottom));
       if (hub) {
-        const r = hub.getBoundingClientRect();
-        px = (r.left + r.width / 2 - origin.left) * inv;
-        pBottom = (r.bottom - origin.top) * inv;
-      } else {
-        px = parents.reduce((s, p) => s + p.cx, 0) / parents.length;
-        pBottom = Math.max(...parents.map(p => p.bottom));
+        const rect = hub.getBoundingClientRect();
+        sourceX = (rect.left + rect.width / 2 - origin.left) * inv;
       }
-
-      const xs = [px, ...children.map(c => c.cx)];
+      const childXs = children.map(child => child.box.cx);
       return {
-        a,
-        b,
-        gIdx,
-        parentPeople,
-        childObjs,
         children,
-        px,
-        pBottom,
+        parentIds: [a, b].filter(Boolean),
+        sourceX,
+        sourceY,
         sourceGen: Math.min(...parentPeople.map(p => p.gen)),
-        minX: Math.min(...xs),
-        maxX: Math.max(...xs),
+        minX: Math.min(sourceX, ...childXs),
+        maxX: Math.max(sourceX, ...childXs),
         lane: 0
       };
     }).filter(Boolean);
@@ -1504,7 +1697,7 @@
       .forEach(plan => {
         const lanes = lanesByGeneration.get(plan.sourceGen) || [];
         let lane = lanes.findIndex(intervals =>
-          intervals.every(interval => plan.maxX + 28 < interval.minX || plan.minX - 28 > interval.maxX)
+          intervals.every(interval => plan.maxX + 24 < interval.minX || plan.minX - 24 > interval.maxX)
         );
         if (lane === -1) {
           lane = lanes.length;
@@ -1515,30 +1708,23 @@
         plan.lane = lane;
       });
 
-    const coveredByParentBar = new Set();
     connectionPlans.forEach(plan => {
-      const { a, b, gIdx, childObjs, children, px, pBottom, lane } = plan;
-      if (childObjs.length > 1) childObjs.forEach(c => coveredByParentBar.add(c.id));
-
-      const linkStroke = `stroke="${linkPalette[gIdx % linkPalette.length]}" stroke-width="2.1" fill="none" stroke-linecap="round"`;
-      const parentIds = [a, b].filter(Boolean);
-
-      if (childObjs.length === 1) {
-        const child = children[0];
-        const curveDepth = Math.min(42, Math.max(12, (child.top - pBottom) * 0.35));
-        const dx = child.cx - px;
-        const curveX = Math.sign(dx) * Math.min(28, Math.max(10, Math.abs(dx) * 0.12));
-        out += `<path class="${treeLinkClass(parentIds.concat(childObjs[0].id))}" d="M ${px} ${pBottom} C ${px + curveX} ${pBottom + curveDepth} ${child.cx - curveX} ${child.top - curveDepth} ${child.cx} ${child.top}" ${linkStroke}/>`;
-        return;
+      const { children, parentIds, sourceX, sourceY, lane } = plan;
+      const linkStroke = 'stroke="var(--line)" stroke-width="2.1" fill="none" stroke-linecap="round"';
+      const railY = sourceY + 20 + lane * 8;
+      const groupClass = treeLinkClass(parentIds.concat(children.map(child => child.id)));
+      out += `<path class="${groupClass}" d="M ${sourceX} ${sourceY} V ${railY}" ${linkStroke}/>`;
+      if (children.length > 1) {
+        const xs = children.map(child => child.box.cx);
+        out += `<path class="${groupClass}" d="M ${Math.min(sourceX, ...xs)} ${railY} H ${Math.max(sourceX, ...xs)}" ${linkStroke}/>`;
       }
-
-      const groupClass = treeLinkClass(parentIds.concat(childObjs.map(c => c.id)));
-      const railY = pBottom + 18 + lane * 8;
-      out += `<path class="${groupClass}" d="M ${px} ${pBottom} C ${px} ${pBottom + 8} ${px} ${railY - 8} ${px} ${railY}" ${linkStroke}/>`;
-      out += `<path class="${groupClass}" d="M ${plan.minX} ${railY} L ${plan.maxX} ${railY}" ${linkStroke}/>`;
       children.forEach(child => {
-        const branchDepth = Math.min(18, Math.max(7, (child.top - railY) / 2));
-        out += `<path class="${treeLinkClass(parentIds.concat(child.id))}" d="M ${child.cx} ${railY} C ${child.cx} ${railY + branchDepth} ${child.cx} ${child.top - branchDepth} ${child.cx} ${child.top}" ${linkStroke}/>`;
+        const branchClass = treeLinkClass(parentIds.concat(child.id));
+        if (children.length === 1) {
+          out += `<path class="${branchClass}" d="M ${sourceX} ${railY} H ${child.box.cx} V ${child.box.top}" ${linkStroke}/>`;
+        } else {
+          out += `<path class="${branchClass}" d="M ${child.box.cx} ${railY} V ${child.box.top}" ${linkStroke}/>`;
+        }
       });
     });
 
@@ -1554,45 +1740,13 @@
         const bb = boxOf(s.id);
         if (!ba || !bb) return;
 
-        const left = ba.l <= bb.l ? ba : bb;
-        const right = left === ba ? bb : ba;
-
         const sameFather = !!p.father && p.father === s.father;
         const sameMother = !!p.mother && p.mother === s.mother;
         if (sameFather || sameMother) return;
-
-        const siblingBoxes = sibs.map(sibling => ({
-          id: sibling.id,
-          box: boxOf(sibling.id)
-        })).filter(item => item.box);
-        const hasSiblingBetween = siblingBoxes.some(item =>
-          item.id !== p.id && item.id !== s.id &&
-          item.box.cx > left.cx && item.box.cx < right.cx
-        );
-        if (hasSiblingBetween) return;
-
-        const dash = 'stroke-dasharray="2 4"';
-
-        const rowEl = stage.querySelector(`.person[data-id="${p.id}"]`)?.closest('.gen');
-        const allRowBoxes = rowEl ? Array.from(rowEl.querySelectorAll('.person')).map(el => ({
-          id: el.dataset.id,
-          box: boxOf(el.dataset.id)
-        })).filter(x => x.box) : [];
-
-        const cardBetween = allRowBoxes.some(item =>
-          item.id !== p.id && item.id !== s.id &&
-          item.box.cx > left.cx && item.box.cx < right.cx
-        );
-
-        if (!cardBetween) {
-          const gap = Math.max(0, right.l - left.r);
-          const curveX = gap / 3;
-          const curveY = Math.min(20, Math.max(8, gap * 0.1));
-          out += `<path class="${treeLinkClass([p.id, s.id])}" d="M ${left.r} ${left.mid} C ${left.r + curveX} ${left.mid - curveY} ${right.l - curveX} ${right.mid - curveY} ${right.l} ${right.mid}" fill="none" stroke="var(--accent)" stroke-width="2" ${dash} stroke-linecap="round"/>`;
-        } else if (!(coveredByParentBar.has(p.id) && coveredByParentBar.has(s.id))) {
-          const archY = Math.min(left.top, right.top) - Math.min(38, Math.max(18, (right.cx - left.cx) * 0.04));
-          out += `<path class="${treeLinkClass([p.id, s.id])}" d="M ${left.cx} ${left.top} C ${left.cx} ${archY} ${right.cx} ${archY} ${right.cx} ${right.top}" fill="none" stroke="var(--accent)" stroke-width="2" ${dash} stroke-linejoin="round" stroke-linecap="round"/>`;
-        }
+        const left = ba.cx <= bb.cx ? ba : bb;
+        const right = left === ba ? bb : ba;
+        const arcY = Math.min(left.top, right.top) - 12;
+        out += `<path class="${treeLinkClass([p.id, s.id])}" d="M ${left.cx} ${left.top} C ${left.cx} ${arcY} ${right.cx} ${arcY} ${right.cx} ${right.top}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" stroke-linejoin="round"/>`;
       });
     });
 
@@ -2466,13 +2620,7 @@
   $('zoomOutBtn').addEventListener('click', () => setZoom(scale - 0.1));
   $('zoomResetBtn').addEventListener('click', () => setZoom(1));
   $('themeSelect').addEventListener('change', e => applyThemePreference(e.target.value, true));
-  $('resetLayoutBtn').addEventListener('click', () => {
-    if (!Object.keys(cardOffsets).length) return;
-    cardOffsets = {};
-    saveCardOffsets();
-    build();
-    showToast('Card positions reset');
-  });
+  $('resetLayoutBtn').addEventListener('click', autoFixLayout);
   $('printBtn').addEventListener('click', () => {
     if (!people.length) {
       showToast('Add family members before printing the tree.');
@@ -2492,20 +2640,31 @@
   $('stage').addEventListener('pointerdown', e => {
     const cardEl = e.target.closest('.person');
     const dragHandle = e.target.closest('.drag-handle');
-    if (!cardEl || e.button !== 0 || (e.pointerType === 'touch' && !dragHandle)) return;
+    if (!cardEl || !dragHandle || e.button !== 0) return;
     if (e.target.closest('button') && !dragHandle) return;
 
     const personId = cardEl.dataset.id;
     const offset = cardOffsets[personId] || { x: 0, y: 0 };
+    const unitElement = cardEl.closest('.couple, .multi-spouse-cluster');
+    const collisionState = getCardCollisionState(cardEl, unitElement);
+    const memberIds = collisionState.members.map(member => member.element.dataset.id);
     activeCardDrag = {
       card: cardEl,
+      unitElement,
+      memberIds,
+      moveLimits: getOffsetMoveLimits(memberIds, collisionState, unitElement),
       personId,
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       offsetX: offset.x,
       offsetY: offset.y,
+      collisionState,
+      startScrollLeft: $('wrap').scrollLeft,
+      startScrollTop: $('wrap').scrollTop,
       moved: false,
+      acceptedDx: 0,
+      acceptedDy: 0,
       drawFrame: 0
     };
     cardEl.setPointerCapture(e.pointerId);
@@ -2514,17 +2673,71 @@
   $('stage').addEventListener('pointermove', e => {
     const drag = activeCardDrag;
     if (!drag || drag.pointerId !== e.pointerId) return;
-    const dx = (e.clientX - drag.startX) / scale;
-    const dy = (e.clientY - drag.startY) / scale;
+    const wrap = $('wrap');
+    const scrollDx = wrap.scrollLeft - drag.startScrollLeft;
+    const scrollDy = wrap.scrollTop - drag.startScrollTop;
+    const pointerDx = e.clientX - drag.startX;
+    const pointerDy = e.clientY - drag.startY;
+    const dx = (pointerDx + scrollDx) / scale;
+    const dy = (pointerDy + scrollDy) / scale;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
 
     drag.moved = true;
     drag.card.classList.add('dragging');
-    cardOffsets[drag.personId] = {
-      x: Math.max(-10000, Math.min(10000, drag.offsetX + dx)),
-      y: Math.max(-10000, Math.min(10000, drag.offsetY + dy))
-    };
-    applyCardOffset(drag.card, drag.personId);
+    if (drag.unitElement) drag.unitElement.classList.add('unit-dragging');
+    let acceptedDx = dx;
+    let acceptedDy = dy;
+    const obstacles = getCurrentCardObstacles(drag.collisionState.obstacles);
+    const fullShiftX = dx * scale - scrollDx;
+    const fullShiftY = dy * scale - scrollDy;
+
+    if (!canPlaceCards(drag.collisionState, fullShiftX, fullShiftY, obstacles)) {
+      const horizontalShiftX = fullShiftX;
+      const horizontalShiftY = -scrollDy;
+      const verticalShiftX = -scrollDx;
+      const verticalShiftY = fullShiftY;
+      const canMoveHorizontally = canPlaceCards(drag.collisionState, horizontalShiftX, horizontalShiftY, obstacles);
+      const canMoveVertically = canPlaceCards(drag.collisionState, verticalShiftX, verticalShiftY, obstacles);
+
+      if (canMoveHorizontally && canMoveVertically) {
+        if (Math.abs(dx) >= Math.abs(dy)) acceptedDy = 0;
+        else acceptedDx = 0;
+      } else if (canMoveHorizontally) {
+        acceptedDy = 0;
+      } else if (canMoveVertically) {
+        acceptedDx = 0;
+      } else {
+        drag.card.classList.add('drag-blocked');
+        e.preventDefault();
+        return;
+      }
+    }
+
+    acceptedDx = Math.max(drag.moveLimits.minX, Math.min(drag.moveLimits.maxX, acceptedDx));
+    acceptedDy = Math.max(drag.moveLimits.minY, Math.min(drag.moveLimits.maxY, acceptedDy));
+    if (!canPlaceCards(
+      drag.collisionState,
+      acceptedDx * scale - scrollDx,
+      acceptedDy * scale - scrollDy,
+      obstacles
+    )) {
+      drag.card.classList.add('drag-blocked');
+      e.preventDefault();
+      return;
+    }
+    drag.card.classList.remove('drag-blocked');
+    drag.acceptedDx = acceptedDx;
+    drag.acceptedDy = acceptedDy;
+    if (drag.unitElement) {
+      drag.unitElement.style.setProperty('--drag-offset-x', `${acceptedDx}px`);
+      drag.unitElement.style.setProperty('--drag-offset-y', `${acceptedDy}px`);
+    } else {
+      cardOffsets[drag.personId] = {
+        x: Math.max(-10000, Math.min(10000, drag.offsetX + acceptedDx)),
+        y: Math.max(-10000, Math.min(10000, drag.offsetY + acceptedDy))
+      };
+      applyCardOffset(drag.card, drag.personId);
+    }
     if (!drag.drawFrame) {
       drag.drawFrame = requestAnimationFrame(() => {
         if (activeCardDrag) activeCardDrag.drawFrame = 0;
@@ -2539,8 +2752,22 @@
     if (!drag || drag.pointerId !== e.pointerId) return;
     activeCardDrag = null;
     drag.card.classList.remove('dragging');
+    drag.card.classList.remove('drag-blocked');
+    if (drag.unitElement) drag.unitElement.classList.remove('unit-dragging');
     if (!drag.moved) return;
     if (drag.drawFrame) cancelAnimationFrame(drag.drawFrame);
+    if (drag.unitElement) {
+      drag.memberIds.forEach(id => {
+        const offset = cardOffsets[id] || { x: 0, y: 0 };
+        cardOffsets[id] = {
+          x: Math.max(-10000, Math.min(10000, offset.x + drag.acceptedDx)),
+          y: Math.max(-10000, Math.min(10000, offset.y + drag.acceptedDy))
+        };
+      });
+      drag.unitElement.style.removeProperty('--drag-offset-x');
+      drag.unitElement.style.removeProperty('--drag-offset-y');
+      applyUnitOffset(drag.unitElement, drag.memberIds);
+    }
     saveCardOffsets();
     drawLines();
     suppressCardClickId = drag.personId;
@@ -2559,15 +2786,36 @@
     const cardEl = handle.closest('.person');
     const personId = cardEl.dataset.id;
     const offset = cardOffsets[personId] || { x: 0, y: 0 };
+    const unitElement = cardEl.closest('.couple, .multi-spouse-cluster');
+    const collisionState = getCardCollisionState(cardEl, unitElement);
+    const memberIds = collisionState.members.map(member => member.element.dataset.id);
+    const moveLimits = getOffsetMoveLimits(memberIds, collisionState, unitElement);
     const step = e.shiftKey ? 20 : 5;
-    if (e.key === 'ArrowLeft') offset.x -= step;
-    if (e.key === 'ArrowRight') offset.x += step;
-    if (e.key === 'ArrowUp') offset.y -= step;
-    if (e.key === 'ArrowDown') offset.y += step;
-    offset.x = Math.max(-10000, Math.min(10000, offset.x));
-    offset.y = Math.max(-10000, Math.min(10000, offset.y));
-    cardOffsets[personId] = offset;
-    applyCardOffset(cardEl, personId);
+    let dx = 0;
+    let dy = 0;
+    if (e.key === 'ArrowLeft') dx -= step;
+    if (e.key === 'ArrowRight') dx += step;
+    if (e.key === 'ArrowUp') dy -= step;
+    if (e.key === 'ArrowDown') dy += step;
+    dx = Math.max(moveLimits.minX, Math.min(moveLimits.maxX, dx));
+    dy = Math.max(moveLimits.minY, Math.min(moveLimits.maxY, dy));
+    if (!canPlaceCards(collisionState, dx * scale, dy * scale, collisionState.obstacles)) return;
+    if (unitElement) {
+      collisionState.members.forEach(member => {
+        const id = member.element.dataset.id;
+        const memberOffset = cardOffsets[id] || { x: 0, y: 0 };
+        cardOffsets[id] = {
+          x: Math.max(-10000, Math.min(10000, memberOffset.x + dx)),
+          y: Math.max(-10000, Math.min(10000, memberOffset.y + dy))
+        };
+      });
+      applyUnitOffset(unitElement, collisionState.members.map(member => member.element.dataset.id));
+    } else {
+      offset.x = Math.max(-10000, Math.min(10000, offset.x + dx));
+      offset.y = Math.max(-10000, Math.min(10000, offset.y + dy));
+      cardOffsets[personId] = offset;
+      applyCardOffset(cardEl, personId);
+    }
     saveCardOffsets();
     drawLines();
   });
@@ -2663,4 +2911,6 @@
     saveData();
     build();
   }
+  $('wrap').scrollLeft = 0;
+  $('wrap').scrollTop = 0;
 })();

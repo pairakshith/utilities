@@ -1,0 +1,162 @@
+{
+  "app": "family_tree",
+  "exportedAt": "2026-12-15T16:54:48.745Z",
+  "people": [
+    {
+      "id": "sample_gf",
+      "name": "Gopalakrishna Pai",
+      "gender": "Male",
+      "born": "",
+      "died": "2002",
+      "father": "",
+      "mother": "",
+      "spouse": "sample_gm",
+      "gen": 1,
+      "place": "Kalasa",
+      "notes": "",
+      "marriage": {
+        "date": "",
+        "place": "Kalasa Temple",
+        "notes": ""
+      }
+    },
+    {
+      "id": "sample_gm",
+      "name": "Anuradha Pai",
+      "gender": "Female",
+      "born": "1940",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouse": "sample_gf",
+      "gen": 1,
+      "place": "Kalasa",
+      "notes": "",
+      "marriage": {
+        "date": "",
+        "place": "Kalasa Temple",
+        "notes": ""
+      }
+    },
+    {
+      "id": "sample_f",
+      "name": "Rajkumar Pai",
+      "gender": "Male",
+      "born": "1970",
+      "died": "",
+      "father": "sample_gf",
+      "mother": "sample_gm",
+      "spouse": "sample_m",
+      "gen": 2,
+      "place": "Kalasa",
+      "notes": "",
+      "marriage": {
+        "date": "9/12/1998",
+        "place": "Kalasa",
+        "notes": ""
+      }
+    },
+    {
+      "id": "sample_m",
+      "name": "Rachana Pai",
+      "gender": "Female",
+      "born": "1977",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouse": "sample_f",
+      "gen": 2,
+      "place": "Mangaluru",
+      "notes": "",
+      "marriage": {
+        "date": "9/12/1998",
+        "place": "Kalasa",
+        "notes": ""
+      }
+    },
+    {
+      "id": "sample_c1",
+      "name": "Shreeramya Pai",
+      "gender": "Female",
+      "born": "2007",
+      "died": "",
+      "father": "sample_f",
+      "mother": "sample_m",
+      "spouse": "",
+      "gen": 3,
+      "place": "Bengaluru",
+      "notes": "",
+      "marriage": null
+    },
+    {
+      "id": "sample_c2",
+      "name": "Rakshith Pai",
+      "gender": "Male",
+      "born": "2000",
+      "died": "",
+      "father": "sample_f",
+      "mother": "sample_m",
+      "spouse": "",
+      "gen": 3,
+      "place": "Kalasa",
+      "notes": "",
+      "marriage": null
+    },
+    {
+      "id": "pmxoxwx98fccs",
+      "name": "Kalpana (Savitha Shenoy)",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "sample_gf",
+      "mother": "sample_gm",
+      "spouse": "pmxoxxf7lt03v",
+      "gen": 2,
+      "place": "Kalasa",
+      "notes": "",
+      "marriage": null
+    },
+    {
+      "id": "pmxoxxf7lt03v",
+      "name": "Sathish Shenoy",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouse": "pmxoxwx98fccs",
+      "gen": 2,
+      "place": "Panakaje",
+      "notes": "",
+      "marriage": null
+    },
+    {
+      "id": "pmxoxy6zel6s9",
+      "name": "Sumanth Shenoy",
+      "gender": "Male",
+      "born": "1995",
+      "died": "",
+      "father": "",
+      "mother": "pmxoxwx98fccs",
+      "spouse": "",
+      "gen": 3,
+      "place": "Panakaje",
+      "notes": "",
+      "marriage": null
+    },
+    {
+      "id": "pmxoxysc523ip",
+      "name": "Shreelakshmi Shenoy",
+      "gender": "Female",
+      "born": "2000",
+      "died": "",
+      "father": "",
+      "mother": "pmxoxwx98fccs",
+      "spouse": "",
+      "gen": 3,
+      "place": "",
+      "notes": "",
+      "marriage": null
+    }
+  ]
+}

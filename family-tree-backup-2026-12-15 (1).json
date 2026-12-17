@@ -1,0 +1,887 @@
+{
+  "app": "family_tree",
+  "version": 3,
+  "exportedAt": "2026-12-15T20:56:04.282Z",
+  "people": [
+    {
+      "id": "s_gf",
+      "name": "Gopalkrishna",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "",
+      "died": "2002",
+      "father": "pmxpqoitim70y",
+      "mother": "pmxp5v4fdd3vz",
+      "spouses": [
+        "s_gm"
+      ],
+      "marriages": {
+        "s_gm": {
+          "date": "1962",
+          "place": "ಕಳಸ",
+          "notes": ""
+        }
+      },
+      "sibs": [
+        "s_son_w"
+      ],
+      "gen": 2,
+      "place": "ಕಳಸ (Kalasa)",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "s_gm",
+      "name": "Anuradha",
+      "surname": "Pai",
+      "gender": "Female",
+      "born": "1940",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "s_gf"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 2,
+      "place": "ಕಳಸ",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "s_son_w",
+      "name": "Prema",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "---",
+      "father": "pmxpqoitim70y",
+      "mother": "pmxp5uec1s36m",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "s_gf"
+      ],
+      "gen": 2,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxppyk1653av",
+      "name": "Rajkumar",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "1970",
+      "died": "",
+      "father": "s_gf",
+      "mother": "s_gm",
+      "spouses": [
+        "pmxpq0vuxmjxt"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "ಕಳಸ",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpq0fat7bmo",
+      "name": "Savitha (Kalpana)",
+      "surname": "Shenoy",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "s_gf",
+      "mother": "s_gm",
+      "spouses": [
+        "pmxpq1cicifwi"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "ಕಳಸ",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpq0vuxmjxt",
+      "name": "Rachana",
+      "surname": "Pai",
+      "gender": "Female",
+      "born": "1978",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxppyk1653av"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpq1cicifwi",
+      "name": "Satish",
+      "surname": "Shenoy",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxpq0fat7bmo"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpq1q33q73m",
+      "name": "Sumanth",
+      "surname": "Shenoy",
+      "gender": "Male",
+      "born": "1995",
+      "died": "",
+      "father": "pmxpq1cicifwi",
+      "mother": "",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "pmxpq2281gtda"
+      ],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpq2281gtda",
+      "name": "Shreelakshmi",
+      "surname": "Shenoy",
+      "gender": "Female",
+      "born": "2000",
+      "died": "",
+      "father": "pmxpq1cicifwi",
+      "mother": "",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "pmxpq1q33q73m"
+      ],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpq2nn7koki",
+      "name": "Rakshith",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "2000",
+      "died": "",
+      "father": "",
+      "mother": "pmxpq0vuxmjxt",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "pmxpq32f3c1v5"
+      ],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpq32f3c1v5",
+      "name": "Shreeramya",
+      "surname": "Pai",
+      "gender": "Female",
+      "born": "2007",
+      "died": "",
+      "father": "",
+      "mother": "pmxpq0vuxmjxt",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "pmxpq2nn7koki"
+      ],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpqjftl9exq",
+      "name": "Harshith",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "1995",
+      "died": "",
+      "father": "pmxpqju4deyaj",
+      "mother": "",
+      "spouses": [
+        "pmxpqkxvtkpa5"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpqju4deyaj",
+      "name": "Malatesh",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "1965",
+      "died": "",
+      "father": "pmxpqmjvtakue",
+      "mother": "",
+      "spouses": [
+        "pmxpqk3utmy6r"
+      ],
+      "marriages": {},
+      "sibs": [
+        "pmxp66gzwec59"
+      ],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpqk3utmy6r",
+      "name": "Amitha",
+      "surname": "Pai",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxpqju4deyaj"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpqkdfiqoun",
+      "name": "Varsha",
+      "surname": "Pai",
+      "gender": "Female",
+      "born": "2001",
+      "died": "",
+      "father": "",
+      "mother": "pmxpqk3utmy6r",
+      "spouses": [
+        "pmxpqklq3mx91"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpqklq3mx91",
+      "name": "Charan",
+      "surname": "Bhakta",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxpqkdfiqoun"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpqkxvtkpa5",
+      "name": "Ambika Rao",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxpqjftl9exq"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpqmjvtakue",
+      "name": "Vijayendra",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "",
+      "died": "---",
+      "father": "pmxpqoitim70y",
+      "mother": "pmxp5v4fdd3vz",
+      "spouses": [
+        "pmxpqn0keu4de"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 2,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpqn0keu4de",
+      "name": "Name forgetten",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "---",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxpqmjvtakue"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 2,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxpqoitim70y",
+      "name": "Ramachandra",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp5uec1s36m",
+        "pmxp5v4fdd3vz",
+        "pmxp69qwdoxll"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 1,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp5uec1s36m",
+      "name": "wife 1",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxpqoitim70y"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 1,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp5v4fdd3vz",
+      "name": "wife 2",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxpqoitim70y"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 1,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp630nwmh1k",
+      "name": "Vasudev",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "",
+      "died": "---",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp6464qrhu6"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 1,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp6464qrhu6",
+      "name": "Annapoorna",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp630nwmh1k"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 1,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp64jbosnxl",
+      "name": "Sathish Pai",
+      "surname": "",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "pmxp630nwmh1k",
+      "mother": "pmxp6464qrhu6",
+      "spouses": [
+        "pmxp64qb2l9pg"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 2,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp64qb2l9pg",
+      "name": "Sahana",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp64jbosnxl"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 2,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp64zm11ene",
+      "name": "Sameep",
+      "surname": "",
+      "gender": "",
+      "born": "2000",
+      "died": "",
+      "father": "pmxp64jbosnxl",
+      "mother": "pmxp64qb2l9pg",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "pmxp65cb7rufc"
+      ],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp65cb7rufc",
+      "name": "Saniha",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "pmxp64jbosnxl",
+      "mother": "pmxp64qb2l9pg",
+      "spouses": [
+        "pmxp65q6quj71"
+      ],
+      "marriages": {},
+      "sibs": [
+        "pmxp64zm11ene"
+      ],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp65q6quj71",
+      "name": "Ashwin",
+      "surname": "Shenoy",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp65cb7rufc"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp66gzwec59",
+      "name": "Uday Kumar",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "1960",
+      "died": "",
+      "father": "pmxpqmjvtakue",
+      "mother": "",
+      "spouses": [
+        "pmxp672h7oxvr"
+      ],
+      "marriages": {},
+      "sibs": [
+        "pmxpqju4deyaj",
+        "pmxp683jpqf6x"
+      ],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp672h7oxvr",
+      "name": "wife of uday kumar",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp66gzwec59"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp67ezsjv81",
+      "name": "Suhaas",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "pmxp66gzwec59",
+      "mother": "pmxp672h7oxvr",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "pmxp67pswbqhl"
+      ],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp67pswbqhl",
+      "name": "Suraj",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "pmxp66gzwec59",
+      "mother": "pmxp672h7oxvr",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "pmxp67ezsjv81"
+      ],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp683jpqf6x",
+      "name": "Anil",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "pmxpqmjvtakue",
+      "mother": "",
+      "spouses": [
+        "pmxp68ekuy158"
+      ],
+      "marriages": {},
+      "sibs": [
+        "pmxp66gzwec59"
+      ],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp68ekuy158",
+      "name": "wife of anil",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp683jpqf6x"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp690xotyno",
+      "name": "Apoorva",
+      "surname": "Pai",
+      "gender": "Female",
+      "born": "2001",
+      "died": "",
+      "father": "pmxp683jpqf6x",
+      "mother": "pmxp68ekuy158",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "pmxp69a87h1mw"
+      ],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp69a87h1mw",
+      "name": "Aparna",
+      "surname": "Pai",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "pmxp683jpqf6x",
+      "mother": "pmxp68ekuy158",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [
+        "pmxp690xotyno"
+      ],
+      "gen": 4,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp69qwdoxll",
+      "name": "Wife 3",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxpqoitim70y"
+      ],
+      "marriages": {},
+      "sibs": [
+        "pmxp6a8wj16l0"
+      ],
+      "gen": 1,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp6a8wj16l0",
+      "name": "Dhruv Kumar",
+      "surname": "Pai",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp6aq4r06bn"
+      ],
+      "marriages": {},
+      "sibs": [
+        "pmxp69qwdoxll"
+      ],
+      "gen": 1,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp6aq4r06bn",
+      "name": "wife of Dhruv kumar",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp6a8wj16l0"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 1,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp6behgi3ys",
+      "name": "Suma",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp6cp6ug6po"
+      ],
+      "marriages": {},
+      "sibs": [
+        "pmxp6bsmnu13h"
+      ],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp6bsmnu13h",
+      "name": "Chaitra",
+      "surname": "",
+      "gender": "Female",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp6caiq17e9"
+      ],
+      "marriages": {},
+      "sibs": [
+        "pmxp6behgi3ys"
+      ],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp6caiq17e9",
+      "name": "husband of Chaitra",
+      "surname": "",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp6bsmnu13h"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp6cp6ug6po",
+      "name": "Omkar",
+      "surname": "",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [
+        "pmxp6behgi3ys"
+      ],
+      "marriages": {},
+      "sibs": [],
+      "gen": 3,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    },
+    {
+      "id": "pmxp6dug8fz72",
+      "name": "Husband of roopa",
+      "surname": "",
+      "gender": "Male",
+      "born": "",
+      "died": "",
+      "father": "",
+      "mother": "",
+      "spouses": [],
+      "marriages": {},
+      "sibs": [],
+      "gen": 1,
+      "place": "",
+      "profession": "",
+      "notes": ""
+    }
+  ]
+}
